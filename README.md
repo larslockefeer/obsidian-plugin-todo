@@ -14,14 +14,21 @@ Vault Todos collects unfinished Markdown tasks from across your Obsidian vault a
 
 ## Screenshots
 
-<p>
-  <img src="assets/today.png" alt="Today list showing today's and overdue tasks" width="280">
-  <img src="assets/scheduled.png" alt="Scheduled list ordered by due date" width="280">
-</p>
-<p>
-  <img src="assets/inbox.png" alt="Inbox list showing unscheduled tasks" width="280">
-  <img src="assets/someday.png" alt="Someday/Maybe list showing deferred tasks" width="280">
-</p>
+### Today
+
+![Full Obsidian window with the Today list](assets/today.png)
+
+### Scheduled
+
+![Full Obsidian window with the Scheduled list](assets/scheduled.png)
+
+### Inbox
+
+![Full Obsidian window with the Inbox list](assets/inbox.png)
+
+### Someday/Maybe
+
+![Full Obsidian window with the Someday/Maybe list](assets/someday.png)
 
 ## Getting started
 
@@ -81,7 +88,7 @@ Changing the date format or date tag format also changes how existing tasks are 
 
 Vault Todos uses Obsidian's theme colours and includes visual regression coverage for the default theme, Minimal, Wasp, Blue Topaz, Things, Border and Catppuccin in light and dark modes.
 
-<img src="assets/dark-today.png" alt="Today list in Obsidian dark mode" width="280">
+![Full Obsidian window with the Today list in dark mode](assets/dark-today.png)
 
 ## Roadmap
 
