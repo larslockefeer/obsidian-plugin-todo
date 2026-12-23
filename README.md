@@ -1,34 +1,99 @@
-## Vault Todos
+# Vault Todos
 
-Collects TODOs from across your vault, and organizes them into Today, Scheduled, Inbox, and Someday/Maybe lists.
+Vault Todos collects unfinished Markdown tasks from across your Obsidian vault and organises them into four lists: Today, Scheduled, Inbox, and Someday/Maybe. Keep tasks in your existing notes and review them in one sidebar on desktop or mobile.
 
-[<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="BuyMeACoffee" width="100">](https://www.buymeacoffee.com/larslockefeer)
+## Features
 
-### Features
-- Aggregates all outstanding TODOs in your vault and lists them in a single view
-- Split out TODOs by type ("Today", "Scheduled", "Inbox" and "Someday/Maybe")
-- Schedule a TODO for a specific date by adding a tag
-- Mark a TODO as Someday/Maybe by adding a tag #someday
-- Complete TODOs from the list view
-- Quickly jump to the file in which a TODO is found from the list view
-- Integrates with the Daily Notes plugin: TODOs without a due date will inherit the date of the daily note as due date
+- Collect outstanding tasks from your notes automatically as your vault changes.
+- Schedule tasks using date tags and defer ideas with `#someday`.
+- See overdue tasks alongside today's tasks, with dated tasks ordered by due date.
+- Complete tasks directly from the sidebar, preserving the original Markdown in the source note.
+- Open the note containing a task using the task's open-file icon.
+- Inherit dates from daily notes and render Markdown formatting in task descriptions.
+- Use the plugin with Obsidian's light and dark modes and community themes.
 
-### Settings
-**Date tag format**: Customise the format you use to add due dates to your tasks. Defaults to `#%date%`.
+## Screenshots
 
-**Date format**: Customise the date format. Uses luxon under the hood. See [their documentation](https://moment.github.io/luxon/#/formatting?id=table-of-tokens) for supported tokens. Defaults to `yyyy-MM-dd`.
+<p>
+  <img src="assets/today.png" alt="Today list showing today's and overdue tasks" width="280">
+  <img src="assets/scheduled.png" alt="Scheduled list ordered by due date" width="280">
+</p>
+<p>
+  <img src="assets/inbox.png" alt="Inbox list showing unscheduled tasks" width="280">
+  <img src="assets/someday.png" alt="Someday/Maybe list showing deferred tasks" width="280">
+</p>
 
-**Open files in a new leaf**: When enabled, files opened from within the plugin will open in a new leaf rather than replacing the currently opened file.
+## Getting started
 
-### Screenshots
-![](./assets/today.png)
-![](./assets/scheduled.png)
-![](./assets/inbox.png)
-![](./assets/someday.png)
+1. In Obsidian, open **Settings → Community plugins**. Enable community plugins if prompted.
+2. Select **Browse**, search for **Vault Todos**, then install and enable it.
+3. Open the **Todo** view (the checkmark tab in the right sidebar). On mobile, open the right sidebar to find the view.
+4. Add a Markdown checkbox task to any note in your vault. The plugin will pick it up automatically.
 
-### Roadmap
-- [ ] Scroll to correct line in file when jumping from list view
-- [ ] (Re)schedule TODOs from the list view
-- [ ] Persist cache, on reopening only reindex files changed since Obsidian was closed
-- [ ] Filter items list view by tags / freeform search
-- [ ] Improve UI and themeability
+For example, paste these tasks into a note (adjust the dates to suit your plans):
+
+```markdown
+- [ ] Reply to the project email
+- [ ] Review **project** plan #2026-12-23
+- [ ] Book train tickets #2027-01-08
+- [ ] Learn to play the piano #someday
+- [x] Confirm meeting time
+```
+
+### Organise your tasks
+
+| List | What appears here |
+| --- | --- |
+| **Today** | Tasks due today or overdue, oldest due date first. |
+| **Scheduled** | Tasks with a future due date, earliest first. |
+| **Inbox** | Tasks without a due date or `#someday` tag. |
+| **Someday/Maybe** | Tasks tagged `#someday`, even if they also contain a due date. |
+
+Use the star, calendar, inbox and archive icons at the top of the view to switch lists.
+
+By default, add a date as a tag in `#yyyy-MM-dd` format (for example `#2027-01-08`). To reschedule a task, edit its date tag in the source note. To move it to Someday/Maybe, add `#someday`. Remove that tag to return it to the appropriate dated list or Inbox.
+
+Markdown checkboxes in unordered lists (`-`, `*`, `+`) and ordered lists (such as `1.`) are supported, including nested lists and blockquotes. Completed tasks (`[x]` or `[X]`) are hidden from the lists. Tasks inside fenced code blocks and Obsidian comments are ignored.
+
+### Daily Notes
+
+When you use Obsidian's Daily Notes core plugin, an undated task in a daily note inherits the date of that note. An explicit date tag overrides the daily note date, and `#someday` takes precedence over both.
+
+### Complete or edit a task
+
+Click the checkbox in the Todo view to mark a task complete in its original note and remove it from the list. Use the open-file icon beside a task to open its source note and edit its description or due date. To restore a completed task, uncheck it in the original note.
+
+During the initial vault scan, the view displays a loading indicator. Once indexing finishes, the plugin shows the outstanding tasks or an empty-state message for the selected list.
+
+## Settings
+
+Open **Settings → Vault Todos** to customise the plugin.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| Date tag format | `#%date%` | How a due date is written in a task. Include the `%date%` placeholder. For example, `due:%date%` recognises `due:2027-01-08` with the default date format. |
+| Date format | `yyyy-MM-dd` | The format used to recognise and display task dates. Uses [Luxon format tokens](https://moment.github.io/luxon/#/formatting?id=table-of-tokens). |
+| Open files in a new leaf | Enabled | Open source notes in a new tab when a note is already open. Disable to open the source note in the current tab. |
+
+Changing the date format or date tag format also changes how existing tasks are recognised. Update existing date tags to match the new format if needed.
+
+## Themes
+
+Vault Todos uses Obsidian's theme colours and includes visual regression coverage for the default theme, Minimal, Wasp, Blue Topaz, Things, Border and Catppuccin in light and dark modes.
+
+<img src="assets/dark-today.png" alt="Today list in Obsidian dark mode" width="280">
+
+## Roadmap
+
+- [ ] Scroll to the task's line when opening its source note
+- [ ] Schedule and reschedule tasks directly from the list view
+- [ ] Persist the task index between Obsidian sessions
+- [ ] Filter tasks by tags or free-text search
+
+## Feedback and development
+
+Report bugs or suggest improvements in [GitHub Issues](https://github.com/larslockefeer/obsidian-plugin-todo/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for instructions on testing prereleases using BRAT, and [the end-to-end testing guide](e2e/README.md) for development and visual testing.
+
+If Vault Todos helps you, you can support its development here.
+
+[<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" width="100">](https://www.buymeacoffee.com/larslockefeer)
