@@ -92,6 +92,16 @@ Then('the {string} view should match its visual snapshot', async (state) => {
   await rm(diffPath, { force: true });
   await (await view.$('..')).saveScreenshot(fileURLToPath(actualPath));
   const actual = PNG.sync.read(await readFile(actualPath));
+  const iconOffsets = await browser.execute(() =>
+    [...document.querySelectorAll('.todo-item-view-item')].map((row) => {
+      const rowBounds = row.getBoundingClientRect();
+      const iconBounds = row.querySelector('.todo-item-view-item-link svg').getBoundingClientRect();
+      const rowCenter = rowBounds.top + rowBounds.height / 2;
+      const iconCenter = iconBounds.top + iconBounds.height / 2;
+      return Math.abs(rowCenter - iconCenter);
+    }),
+  );
+  for (const offset of iconOffsets) await expect(offset).toBeLessThanOrEqual(1);
   const contrastRatios = await browser.execute(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;

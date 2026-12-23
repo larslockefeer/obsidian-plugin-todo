@@ -67,6 +67,8 @@ div.todo-item-view-item-description {
 }
 
 div.todo-item-view-item-link {
+    display: flex;
+    align-items: center;
     flex-basis: 25px;
     flex-shrink: 0;
     cursor: pointer;
