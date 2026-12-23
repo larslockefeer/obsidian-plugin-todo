@@ -1,8 +1,12 @@
 div.todo-item-view-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
 }
 
 div.todo-item-view-toolbar {
     display: flex;
+    flex-shrink: 0;
     justify-content: center;
     align-items: center;
     border-bottom: 1px solid #cccccc;
@@ -77,6 +81,62 @@ div.todo-item-view-toolbar-item.active svg {
 }
 
 .todo-item-view-status {
-    padding: 10px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 12px;
+    text-align: center;
     color: var(--text-muted);
+}
+
+.todo-item-view-status-icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.todo-item-view-status-icon svg {
+    width: 100%;
+    height: 100%;
+    stroke-width: 1.6;
+}
+
+.todo-item-view-spinner::before {
+    content: '';
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 1.7px solid var(--text-muted);
+    border-left-color: var(--background-modifier-border);
+    border-radius: 50%;
+    animation: todo-item-view-spin 1s linear infinite;
+}
+
+@keyframes todo-item-view-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .todo-item-view-spinner::before {
+        animation: none;
+    }
+}
+
+.todo-item-view-status-title {
+    color: var(--text-normal);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.todo-item-view-status-description {
+    max-width: 210px;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.5;
 }
