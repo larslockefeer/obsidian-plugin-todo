@@ -10,6 +10,7 @@
     "lint": "eslint . --fix",
     "lint-on-ci": "eslint .",
     "test": "jest",
+    "benchmark:parser": "node benchmarks/todo-parser.mjs",
     "test:e2e": "wdio run ./wdio.conf.mjs"
   },
   "keywords": [],
