@@ -19,7 +19,7 @@ jobs:
       - name: Capture the five full-window views
         run: |
           mkdir -p e2e-artifacts/readme-vault
-          cp -R DemoVault e2e-artifacts/readme-vault/Atlas
+          cp -R DemoVault e2e-artifacts/readme-vault/DemoVault
           yarn exec wdio run ./wdio.readme.conf.mjs
         env:
           TZ: UTC

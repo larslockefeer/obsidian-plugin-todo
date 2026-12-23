@@ -1,5 +1,6 @@
 import { Given, When, Then } from '@wdio/cucumber-framework';
 import { browser } from '@wdio/globals';
+import { obsidianPage } from 'wdio-obsidian-service';
 import { fileURLToPath } from 'node:url';
 import { mkdir } from 'node:fs/promises';
 
@@ -15,39 +16,34 @@ Given('the TODO view is open', async () => {
 });
 
 Given('the README task examples are loaded', async () => {
+  await obsidianPage.setTheme('Minimal');
   await browser.executeObsidian(async ({ app }) => {
     Date.now = () => new Date('2026-12-23T12:00:00Z').getTime();
     document.body.classList.remove('theme-dark');
     document.body.classList.add('theme-light');
-    for (const file of app.vault.getMarkdownFiles()) await app.vault.delete(file);
-    const dailyNotes = app.vault.getAbstractFileByPath('Daily Notes');
-    if (dailyNotes) await app.vault.delete(dailyNotes);
-    if (!app.vault.getAbstractFileByPath('Projects')) await app.vault.createFolder('Projects');
-    const project = await app.vault.create('Projects/Project Atlas.md', [
-      'Plan the next quarterly release and coordinate the team.', '',
-      '## This week', '',
-      '- [ ] Review **project** plan #2026-12-23',
-      '- [ ] Send meeting notes #2026-12-23',
-      '- [x] Confirm meeting time', '',
-      '## Upcoming', '',
-      '- [ ] Prepare quarterly review #2027-01-15',
-      '- [ ] Reply to the project email', '',
-      '## Ideas', '',
-      '- [ ] Explore a team reading list #someday',
+    const todo = app.vault.getAbstractFileByPath('TODO.md');
+    await app.vault.modify(todo, [
+      '# Things to do', '',
+      '- [ ] Buy milk #2026-12-21',
+      '- [ ] Do sometime far in the future #2027-10-08',
+      '- [ ] Do today #2026-12-23',
+      '- [ ] Read **Meditations** by Marcus Aurelius #someday',
+      `- [ ] Check out "The Queen's Gambit" on [[Netflix]]`,
+      '* [ ] Pick up groceries',
+      '1. [ ] Make a holiday playlist',
+      '- [x] Return library books',
     ].join('\n'));
-    await app.vault.create('Projects/Personal.md', [
-      '# Personal', '',
-      '- [ ] Submit expense report #2026-12-21',
-      '- [ ] Renew library membership #2026-12-29',
-      '- [ ] Book train tickets #2027-01-08',
-      '- [ ] Pick up a parcel',
-      '- [ ] Update reading list',
-      '- [ ] Learn to play the piano #someday',
-      '- [ ] Plan a cycling holiday #someday',
+    const home = app.vault.getAbstractFileByPath('Projects/Home improvements.md');
+    await app.vault.modify(home, '# Home improvements\n\n- [ ] Fix broken window #2026-12-20');
+    const daily = app.vault.getAbstractFileByPath('Daily Notes/2022-02-11.md');
+    await app.fileManager.renameFile(daily, 'Daily Notes/2026-12-25.md');
+    await app.vault.modify(daily, [
+      '- [ ] Do something on the date of this daily note',
+      '- [ ] Do something in 2099 #2099-01-01',
+      '- [ ] Do something, some day #someday',
     ].join('\n'));
-    await app.vault.create('Home.md', '# Home\n\n- [[Projects/Project Atlas]]\n- [[Projects/Personal]]');
     const leaf = app.workspace.getLeaf(false);
-    await leaf.openFile(project, { state: { mode: 'preview' } });
+    await leaf.openFile(todo, { state: { mode: 'preview' } });
     app.workspace.leftSplit.expand();
     const explorer = app.workspace.getLeavesOfType('file-explorer')[0];
     if (explorer) await app.workspace.revealLeaf(explorer);
@@ -56,8 +52,13 @@ Given('the README task examples are loaded', async () => {
     app.workspace.rightSplit.setSize?.(320);
     await app.plugins.plugins['obsidian-plugin-todo'].todoIndex.initialize();
   });
-  const projectFolder = await browser.$('.nav-folder-title[data-path="Projects"] .collapse-icon');
-  if (await projectFolder.isExisting()) await projectFolder.click();
+  for (const folder of ['Projects', 'Daily Notes']) {
+    const row = await browser.$(`.nav-folder-title[data-path="${folder}"]`);
+    if (await row.isExisting()) {
+      const collapsed = await row.$('..').getAttribute('class');
+      if (collapsed.includes('is-collapsed')) await row.$('.collapse-icon').click();
+    }
+  }
   await mkdir(output, { recursive: true });
 });
 When('I open the {string} list', async (name) => {
