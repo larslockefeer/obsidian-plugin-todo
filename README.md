@@ -14,6 +14,8 @@ Vault Todos collects unfinished Markdown tasks from across your Obsidian vault a
 
 ## Screenshots
 
+Obsidian with the Minimal theme and the demo vault.
+
 ### Today
 
 ![Full Obsidian window with the Today list](assets/today.png)
@@ -40,11 +42,14 @@ Vault Todos collects unfinished Markdown tasks from across your Obsidian vault a
 For example, paste these tasks into a note (adjust the dates to suit your plans):
 
 ```markdown
-- [ ] Reply to the project email
-- [ ] Review **project** plan #2026-12-23
-- [ ] Book train tickets #2027-01-08
-- [ ] Learn to play the piano #someday
-- [x] Confirm meeting time
+- [ ] Buy milk #2026-12-21
+- [ ] Do sometime far in the future #2027-10-08
+- [ ] Do today #2026-12-23
+- [ ] Read **Meditations** by Marcus Aurelius #someday
+- [ ] Check out "The Queen's Gambit" on [[Netflix]]
+* [ ] Pick up groceries
+1. [ ] Make a holiday playlist
+- [x] Return library books
 ```
 
 ### Organise your tasks
