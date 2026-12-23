@@ -18,7 +18,8 @@ export class TodoParser {
   }
 
   async parseTasks(filePath: string, fileContents: string): Promise<TodoItem[]> {
-    if (!/\[[ \txX]?\]/.test(fileContents)) {
+    // Every supported task has a list marker before its checkbox.
+    if (!/[-+*.)][ \t]+\[[ \txX]?\]/.test(fileContents)) {
       return [];
     }
 
@@ -30,10 +31,28 @@ export class TodoParser {
     let fence: CodeFence | undefined;
     let inComment = false;
 
-    for (const line of fileContents.matchAll(/([^\r\n]*)(?:\r\n|\r|\n|$)/g)) {
-      const quotePrefix = line[1].match(/^(?:[ \t]*>[ \t]?)+/)?.[0] ?? '';
+    // Without fences or comments, only list-like lines can produce tasks.
+    const needsContext = fileContents.includes('```') || fileContents.includes('~~~') || fileContents.includes('%%');
+    const lines = needsContext
+      ? fileContents.matchAll(/([^\r\n]*)(?:\r\n|\r|\n|$)/g)
+      : fileContents.matchAll(/(?:^|[\r\n])([ \t]*(?:[>+*-]|\d)[^\r\n]*)(?=[\r\n]|$)/g);
+    for (const line of lines) {
+      const rawLine = line[1];
+      // Ordinary prose outside a list, quote, fence or comment cannot change parser state.
+      if (
+        !fence &&
+        !inComment &&
+        listIndentations.length === 0 &&
+        previousQuoteDepth === 0 &&
+        !/^[ \t]*(?:[>+*~`-]|\d)/.test(rawLine) &&
+        !rawLine.includes('%%')
+      ) {
+        continue;
+      }
+
+      const quotePrefix = rawLine.match(/^(?:[ \t]*>[ \t]?)+/)?.[0] ?? '';
       const quoteDepth = quotePrefix.match(/>/g)?.length ?? 0;
-      const content = line[1].slice(quotePrefix.length);
+      const content = rawLine.slice(quotePrefix.length);
       const indentation = this.indentationWidth(content.match(/^[ \t]*/)?.[0] ?? '');
       const isBlank = content.trim().length === 0;
 
@@ -93,7 +112,8 @@ export class TodoParser {
 
         const task = listPrefix && itemContent.match(taskPattern);
         if (task) {
-          todos.push(this.parseTask(filePath, task, (line.index ?? 0) + quotePrefix.length + listPrefix.length));
+          const lineStart = (line.index ?? 0) + line[0].indexOf(rawLine);
+          todos.push(this.parseTask(filePath, task, lineStart + quotePrefix.length + listPrefix.length));
         }
       }
 

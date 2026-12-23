@@ -81,6 +81,7 @@ const mixedMarkdown = [
 const scenarios = [
   { name: 'No tasks', notes: notes(4000, () => prose), expected: 0 },
   { name: 'Sparse tasks', notes: notes(4000, (i) => prose + (i < 30 ? '- [ ] Task #2026-12-23\n' : '')), expected: 30 },
+  { name: 'Prose with tasks', notes: notes(400, () => prose + '- [ ] Task #2026-12-23\n'), expected: 400 },
   { name: 'Task-heavy notes', notes: notes(400, () => datedTasks), expected: 8000 },
   { name: 'Mixed Markdown', notes: notes(400, () => prose + mixedMarkdown), expected: 2000 },
 ];

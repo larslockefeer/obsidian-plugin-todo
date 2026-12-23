@@ -210,3 +210,28 @@ test('ignoring Obsidian comments without confusing them with fenced code or esca
   ]);
   expect(contents.slice(todos[3].startIndex, todos[3].startIndex + todos[3].length)).toBe('[ ] final task');
 });
+
+test.each([
+  ['+ [ ] plus bullet', '[ ] plus bullet'],
+  ['23. [ ] numbered bullet', '[ ] numbered bullet'],
+  ['23) [X] completed numbered bullet', '[X] completed numbered bullet'],
+  ['> - [] empty checkbox', '[] empty checkbox'],
+  ['- [\t] tab checkbox', '[\t] tab checkbox'],
+])('the candidate scan finds a note containing only %s', async (line, source) => {
+  const contents = 'Plain prose with [[links]].\r\n' + line;
+  const todos = await todoParser.parseTasks('/', contents);
+  expect(todos).toHaveLength(1);
+  expect(contents.slice(todos[0].startIndex, todos[0].startIndex + todos[0].length)).toBe(source);
+});
+
+test('the plain-note and contextual scans preserve the same task ranges and descriptions', async () => {
+  const plain = 'Prose\r- [ ] First\n> + [ ] Second\r\n  12) [x] Third';
+  const prefix = '%% Comment %%\r\n';
+  const normal = await todoParser.parseTasks('/', plain);
+  const contextual = await todoParser.parseTasks('/', prefix + plain);
+
+  expect(normal).toHaveLength(3);
+  expect(contextual.map((task) => ({ ...task, startIndex: task.startIndex - prefix.length }))).toEqual(
+    normal.map((task) => ({ ...task })),
+  );
+});
