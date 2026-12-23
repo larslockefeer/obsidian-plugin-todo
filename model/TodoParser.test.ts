@@ -96,3 +96,142 @@ test('parsing an outstanding todo with a specific action date and a someday/mayb
   expect(todo.actionDate).toBeUndefined();
   expect(todo.isSomedayMaybeNote).toEqual(true);
 });
+
+test('parsing numbered, plus-bullet, nested and blockquoted tasks preserves their source offsets', async () => {
+  const contents = [
+    'Some unrelated prose',
+    '12. [ ] numbered task #2026-12-24',
+    '  3) [x] completed nested task',
+    '    +  [ ] nested bullet',
+    '\t* [X] completed bullet',
+    '> - [ ] quoted task',
+    '- [ ]',
+  ].join('\r\n');
+
+  const todos = await todoParser.parseTasks('/', contents);
+  expect(todos.map((todo) => todo.description)).toEqual([
+    'numbered task',
+    'completed nested task',
+    'nested bullet',
+    'completed bullet',
+    'quoted task',
+    '',
+  ]);
+  expect(todos.map((todo) => todo.status)).toEqual([
+    TodoItemStatus.Todo,
+    TodoItemStatus.Done,
+    TodoItemStatus.Todo,
+    TodoItemStatus.Done,
+    TodoItemStatus.Todo,
+    TodoItemStatus.Todo,
+  ]);
+  expect(todos[0].actionDate?.toISODate()).toBe('2026-12-24');
+  expect(todos.map((todo) => contents.slice(todo.startIndex, todo.startIndex + todo.length))).toEqual([
+    '[ ] numbered task #2026-12-24',
+    '[x] completed nested task',
+    '[ ] nested bullet',
+    '[X] completed bullet',
+    '[ ] quoted task',
+    '[ ]',
+  ]);
+});
+
+test('ignoring fenced code blocks with different delimiters and lengths', async () => {
+  const contents = [
+    '- [ ] before',
+    '````markdown',
+    '- [ ] inside backtick fence',
+    '```',
+    '1. [ ] still inside fence',
+    '~~~~',
+    '%%',
+    '````',
+    '+ [ ] between',
+    '  ~~~markdown',
+    '  + [ ] inside tilde fence',
+    '  ~~~~',
+    '- ```markdown',
+    '  - [ ] inside list fence',
+    '  ```',
+    '> ```',
+    '> - [ ] inside quoted fence',
+    '> ```',
+    '- [ ] after',
+  ].join('\n');
+
+  const todos = await todoParser.parseTasks('/', contents);
+  expect(todos.map((todo) => todo.description)).toEqual(['before', 'between', 'after']);
+  expect(contents.slice(todos[2].startIndex, todos[2].startIndex + todos[2].length)).toBe('[ ] after');
+});
+
+test('an unclosed fenced block in a blockquote ends when the quote ends', async () => {
+  const contents = '> ```\n> - [ ] hidden\n\n- [ ] visible';
+  const todos = await todoParser.parseTasks('/', contents);
+  expect(todos.map((todo) => todo.description)).toEqual(['visible']);
+});
+
+test('an unclosed fenced block in a list ends when the list item ends', async () => {
+  const contents = [
+    '- ```',
+    '  - [ ] hidden',
+    '- [ ] sibling task',
+    '  - nested item',
+    '    ~~~',
+    '    - [ ] hidden nested task',
+    '  - [ ] visible nested task',
+    '- [ ] final task',
+  ].join('\n');
+
+  const todos = await todoParser.parseTasks('/', contents);
+  expect(todos.map((todo) => todo.description)).toEqual(['sibling task', 'visible nested task', 'final task']);
+});
+
+test('ignoring Obsidian comments without confusing them with fenced code or escaped delimiters', async () => {
+  const contents = [
+    '- [ ] before %% inline comment %%',
+    '%% - [ ] hidden inline %%',
+    '%%',
+    '- [ ] hidden multiline',
+    '```',
+    '1. [ ] hidden numbered task',
+    '%%',
+    '- [ ] after comment',
+    '- [ ] document `%%` and \\%% syntax',
+    'Paragraph - [ ] not a list item',
+    '- [ ] final task',
+  ].join('\n');
+
+  const todos = await todoParser.parseTasks('/', contents);
+  expect(todos.map((todo) => todo.description)).toEqual([
+    'before %% inline comment %%',
+    'after comment',
+    'document `%%` and \\%% syntax',
+    'final task',
+  ]);
+  expect(contents.slice(todos[3].startIndex, todos[3].startIndex + todos[3].length)).toBe('[ ] final task');
+});
+
+test.each([
+  ['+ [ ] plus bullet', '[ ] plus bullet'],
+  ['23. [ ] numbered bullet', '[ ] numbered bullet'],
+  ['23) [X] completed numbered bullet', '[X] completed numbered bullet'],
+  ['> - [] empty checkbox', '[] empty checkbox'],
+  ['- [\t] tab checkbox', '[\t] tab checkbox'],
+])('the candidate scan finds a note containing only %s', async (line, source) => {
+  const contents = 'Plain prose with [[links]].\r\n' + line;
+  const todos = await todoParser.parseTasks('/', contents);
+  expect(todos).toHaveLength(1);
+  expect(contents.slice(todos[0].startIndex, todos[0].startIndex + todos[0].length)).toBe(source);
+});
+
+test('the plain-note and contextual scans preserve the same task ranges and descriptions', async () => {
+  const plain = 'Prose\r- [ ] First\n> + [ ] Second\r\n  12) [x] Third';
+  const prefix = '%% Comment %%\r\n';
+  const normal = await todoParser.parseTasks('/', plain);
+  const contextual = await todoParser.parseTasks('/', prefix + plain);
+
+  expect(normal).toHaveLength(3);
+  expect(contextual.map((task) => ({ ...task, startIndex: task.startIndex - prefix.length }))).toEqual(
+    normal.map((task) => ({ ...task })),
+  );
+});

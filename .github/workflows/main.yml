@@ -3,14 +3,20 @@ on:
   push:
     branches: [ '**' ]
   pull_request:
-    branches: [ main ]
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    outputs:
+      parser_report: ${{ steps.parser_benchmark.outputs.report }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -22,6 +28,12 @@ jobs:
         run: yarn build
       - name: Run unit tests
         run: yarn test --runInBand
+      - name: Benchmark parser against PR base
+        id: parser_benchmark
+        if: github.event_name == 'pull_request'
+        env:
+          BENCHMARK_BASE: ${{ github.event.pull_request.base.sha }}
+        run: yarn benchmark:parser "$BENCHMARK_BASE"
       - name: Lint
         run: yarn lint-on-ci
       - name: Install virtual display
@@ -52,3 +64,47 @@ jobs:
           yarn test:e2e
         env:
           DISPLAY: :99
+
+  parser-benchmark-comment:
+    needs: test
+    if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.test.outputs.parser_report != '' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      pull-requests: write
+    concurrency:
+      group: parser-benchmark-comment-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Publish parser benchmark on pull request
+        uses: actions/github-script@v7
+        env:
+          BENCHMARK_REPORT: ${{ needs.test.outputs.parser_report }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pull = context.payload.pull_request;
+            const issue_number = pull.number;
+            const { data: current } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number });
+            if (current.head.sha !== pull.head.sha || current.base.sha !== pull.base.sha || current.state !== 'open') {
+              core.info('Skipping benchmark for an outdated or closed pull request.');
+              return;
+            }
+
+            const marker = '<!-- vault-todos-parser-benchmark -->';
+            const runUrl = [context.serverUrl, owner, repo, 'actions/runs', context.runId].join('/');
+            const body = [
+              marker,
+              'Merge target: `' + pull.base.ref + '`',
+              process.env.BENCHMARK_REPORT.trim(),
+              '[View CI run](' + runUrl + ')',
+            ].join('\n\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const previous = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker)
+            );
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

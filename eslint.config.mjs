@@ -41,6 +41,13 @@ export default defineConfig([
     },
   },
   {
+    // CI benchmarks run in Node.js and are not part of the Obsidian plugin.
+    files: ["benchmarks/**/*.mjs"],
+    rules: {
+      "obsidianmd/no-nodejs-modules": "off",
+    },
+  },
+  {
     files: ["**/*.test.ts"],
     languageOptions: {
       globals: {
