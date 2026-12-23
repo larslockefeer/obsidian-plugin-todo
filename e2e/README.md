@@ -46,7 +46,9 @@ The suite also checks that every date badge meets a 4.5:1 text contrast ratio.
 
 The approved PNG baselines are tracked in `e2e/snapshots/`. On each run, the
 suite compares the current screenshots with those baselines using pixelmatch,
-ignoring antialiasing and tolerating up to 0.1% differing pixels. Current
+ignoring antialiasing and tolerating up to 0.1% differing pixels. The single
+leftmost pixel column is masked during comparison because it is Obsidian’s
+workspace divider and its focus color varies between runs. Current
 screenshots and any pixel diffs are written to `e2e-artifacts/visual/` and
 uploaded by CI. A missing baseline, dimension mismatch, contrast failure or
 pixel difference over the tolerance fails the test.

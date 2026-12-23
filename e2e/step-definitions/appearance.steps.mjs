@@ -132,6 +132,12 @@ Then('the {string} view should match its visual snapshot', async (state) => {
   }
   const expected = PNG.sync.read(await readFile(baseline));
   await expect([actual.width, actual.height]).toEqual([expected.width, expected.height]);
+  // The leftmost pixel belongs to Obsidian's workspace divider. Its focus
+  // color can change independently of the plugin between test runs.
+  for (let y = 0; y < actual.height; y++) {
+    const offset = y * actual.width * 4;
+    expected.data.copy(actual.data, offset, offset, offset + 4);
+  }
   const diff = new PNG({ width: actual.width, height: actual.height });
   const different = pixelmatch(expected.data, actual.data, diff.data, actual.width, actual.height, { threshold: 0.1 });
   if (different > 0) {
