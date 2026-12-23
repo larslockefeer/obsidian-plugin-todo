@@ -31,3 +31,47 @@ The list scenarios also verify that closing and reopening the view retains the
 current index without requiring an edit to trigger a refresh. Index unit tests
 cover slow/concurrent reads and sync events during startup; the desktop runner
 does not measure mobile-device performance.
+
+## Visual regression tests
+
+The visual suite uses the actual plugin in Obsidian 1.16.2 (both the app and
+installer are pinned independently of the functional E2E suite). It captures the
+TODO panel in default light, default dark, a synthetic custom dark palette
+with a teal accent, and six community themes (Minimal, Wasp, Blue Topaz, Things,
+Border and Catppuccin), each in light and dark mode. All 15 variants cover the
+four lists, loading and empty states, for a total of 90 snapshots. The community
+theme CSS and manifests are fetched from pinned upstream commits listed in
+`e2e/visual-themes.mjs`, cached locally, and installed by the Obsidian test runner.
+The suite also checks that every date badge meets a 4.5:1 text contrast ratio.
+
+The approved PNG baselines are tracked in `e2e/snapshots/`. On each run, the
+suite compares the current screenshots with those baselines using pixelmatch,
+ignoring antialiasing and tolerating up to 0.1% differing pixels. The single
+leftmost pixel column is masked during comparison because it is Obsidian’s
+workspace divider and its focus color varies between runs. Current
+screenshots and any pixel diffs are written to `e2e-artifacts/visual/` and
+uploaded by CI. A missing baseline, dimension mismatch, contrast failure or
+pixel difference over the tolerance fails the test.
+
+For reproducible captures, use Ubuntu 24.04 with the DejaVu Sans font
+(`fonts-dejavu-core`), Node 22, and a 1280×1024 virtual display. The scenario fixes
+the date, panel dimensions, font and spinner animation. Chromium disables LCD
+subpixel antialiasing and font hinting for consistent text rendering. CI uses the same
+display setup as the functional tests.
+
+Run the suite from the repository root:
+
+```sh
+yarn build
+TZ=UTC xvfb-run -a -s '-screen 0 1280x1024x24' sh -c 'herbstluftwm & yarn test:visual'
+```
+
+After an intentional visual change, regenerate the baselines:
+
+```sh
+UPDATE_VISUAL_SNAPSHOTS=1 TZ=UTC xvfb-run -a -s '-screen 0 1280x1024x24' sh -c 'herbstluftwm & yarn test:visual'
+```
+
+Inspect the changed PNGs before committing them, then rerun the comparison
+without the update flag. Review baseline changes in the pull request just as
+you would review code changes.
