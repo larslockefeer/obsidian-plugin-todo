@@ -32,6 +32,10 @@ Obsidian with the Minimal theme and the demo vault.
 
 ![Full Obsidian window with the Someday/Maybe list](assets/someday.png)
 
+### Dark mode (Minimal)
+
+![Full Obsidian window with the Today list in dark mode](assets/dark-today.png)
+
 ## Getting started
 
 1. In Obsidian, open **Settings → Community plugins**. Enable community plugins if prompted.
@@ -91,9 +95,18 @@ Changing the date format or date tag format also changes how existing tasks are 
 
 ## Themes
 
-Vault Todos uses Obsidian's theme colours and includes visual regression coverage for the default theme, Minimal, Wasp, Blue Topaz, Things, Border and Catppuccin in light and dark modes.
+Vault Todos adapts to your selected Obsidian theme, including its fonts, text and background colours, accent colour and checkbox styling. Due-date badges use the theme’s colours to distinguish overdue, current and future tasks. The view follows light and dark mode automatically.
 
-![Full Obsidian window with the Today list in dark mode](assets/dark-today.png)
+| Theme | Light | Dark |
+| --- | --- | --- |
+| Wasp | <img src="assets/themes/wasp-light.png" alt="Wasp light mode" width="240"> | <img src="assets/themes/wasp-dark.png" alt="Wasp dark mode" width="240"> |
+| AnuPpuccin | <img src="assets/themes/anuppuccin-light.png" alt="AnuPpuccin light mode" width="240"> | <img src="assets/themes/anuppuccin-dark.png" alt="AnuPpuccin dark mode" width="240"> |
+| Blue Topaz | <img src="assets/themes/blue-topaz-light.png" alt="Blue Topaz light mode" width="240"> | <img src="assets/themes/blue-topaz-dark.png" alt="Blue Topaz dark mode" width="240"> |
+| Things | <img src="assets/themes/things-light.png" alt="Things light mode" width="240"> | <img src="assets/themes/things-dark.png" alt="Things dark mode" width="240"> |
+| ITS Theme | <img src="assets/themes/its-theme-light.png" alt="ITS Theme light mode" width="240"> | <img src="assets/themes/its-theme-dark.png" alt="ITS Theme dark mode" width="240"> |
+| Border | <img src="assets/themes/border-light.png" alt="Border light mode" width="240"> | <img src="assets/themes/border-dark.png" alt="Border dark mode" width="240"> |
+| GitHub Theme | <img src="assets/themes/github-theme-light.png" alt="GitHub Theme light mode" width="240"> | <img src="assets/themes/github-theme-dark.png" alt="GitHub Theme dark mode" width="240"> |
+| Catppuccin | <img src="assets/themes/catppuccin-light.png" alt="Catppuccin light mode" width="240"> | <img src="assets/themes/catppuccin-dark.png" alt="Catppuccin dark mode" width="240"> |
 
 ## Roadmap
 
