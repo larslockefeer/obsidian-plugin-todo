@@ -170,6 +170,7 @@ export class TodoParser {
       startIndex,
       entry[0].length,
       !isSomedayMaybeTask ? actionDate : undefined,
+      entry[0],
     );
   }
 

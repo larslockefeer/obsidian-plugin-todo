@@ -10,6 +10,12 @@ Feature: Act on TODOs
     Then "Tasks.md" should contain the completed task "Inbox task"
     And I should not see "Inbox task"
 
+  Scenario: Completing a scheduled task preserves its due date in the note
+    When I open the "Scheduled" list
+    And I mark "Earlier scheduled task" as complete
+    Then "Tasks.md" should contain the completed task "Earlier scheduled task #2999-01-01"
+    And I should not see "Earlier scheduled task"
+
   Scenario: Opening a task reveals its source note
     When I open the "Inbox" list
     And I open the source note for "Inbox task"
