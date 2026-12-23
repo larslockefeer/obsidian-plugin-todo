@@ -160,6 +160,9 @@ try {
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, table);
   }
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, 'report<<VAULT_TODOS_BENCHMARK\n' + table + '\nVAULT_TODOS_BENCHMARK\n');
+  }
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
