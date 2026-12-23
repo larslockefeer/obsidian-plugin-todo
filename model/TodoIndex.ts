@@ -1,4 +1,4 @@
-import { EventRef, TAbstractFile, TFile, Vault } from 'obsidian';
+import { EventRef, requireApiVersion, TAbstractFile, TFile, Vault } from 'obsidian';
 import { TodoItem, TodoItemStatus } from '../model/TodoItem';
 import { TodoPluginSettings } from '../model/TodoPluginSettings';
 import { DateParser } from '../util/DateParser';
@@ -17,6 +17,7 @@ export class TodoIndex {
   private indexing = true;
   private disposed = false;
   private notifyTimer: number | undefined;
+  private legacyStatusUpdate = Promise.resolve();
 
   constructor(
     private vault: Vault,
@@ -79,11 +80,51 @@ export class TodoIndex {
 
   async setStatus(todo: TodoItem, newStatus: TodoItemStatus): Promise<void> {
     const file = this.vault.getAbstractFileByPath(todo.sourceFilePath);
-    if (!(file instanceof TFile)) return;
-    const contents = await this.vault.read(file);
-    const newTodo = `[${newStatus === TodoItemStatus.Done ? 'x' : ' '}] ${todo.description}`;
-    const newContents = contents.substring(0, todo.startIndex) + newTodo + contents.substring(todo.startIndex + todo.length);
-    await this.vault.modify(file, newContents);
+    if (!(file instanceof TFile)) {
+      return;
+    }
+
+    const sourceText = todo.sourceText;
+    const marker = sourceText?.match(/^\[(?:[xX]|\s)?\]/)?.[0];
+    if (!sourceText || !marker) {
+      throw new Error('Cannot update TODO without its original Markdown.');
+    }
+
+    const newMarker = `[${newStatus === TodoItemStatus.Done ? 'x' : ' '}]`;
+    const updatedSourceText = newMarker + sourceText.slice(marker.length);
+    const matchesTask = (contents: string, text: string): boolean => {
+      const end = todo.startIndex + text.length;
+      return (
+        contents.startsWith(text, todo.startIndex) &&
+        (end === contents.length || /[\r\n\u2028\u2029]/.test(contents.charAt(end)))
+      );
+    };
+    const update = (contents: string): string => {
+      if (matchesTask(contents, updatedSourceText)) {
+        return contents; // The requested change has already been applied.
+      }
+      if (!matchesTask(contents, sourceText)) {
+        throw new Error('TODO has changed since indexing.');
+      }
+      // Only replace the checkbox token. The description shown in the view is derived text.
+      return contents.slice(0, todo.startIndex) + newMarker + contents.slice(todo.startIndex + marker.length);
+    };
+
+    // Vault.process is atomic and available since Obsidian 1.1. Older supported versions need read/modify.
+    if (requireApiVersion('1.1.0')) {
+      await this.vault.process(file, update);
+    } else {
+      // Serialize this plugin's writes on older versions to avoid lost updates between its own actions.
+      const pending = this.legacyStatusUpdate.then(async () => {
+        const contents = await this.vault.read(file);
+        const newContents = update(contents);
+        if (newContents !== contents) {
+          await this.vault.modify(file, newContents);
+        }
+      });
+      this.legacyStatusUpdate = pending.catch((): void => undefined);
+      await pending;
+    }
   }
 
   setSettings(settings: TodoPluginSettings): void {

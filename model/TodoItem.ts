@@ -21,6 +21,7 @@ export class TodoItem {
   public sourceFilePath: string;
   public startIndex: number;
   public length: number;
+  public sourceText?: string;
 
   public status: TodoItemStatus;
   public description: string;
@@ -35,6 +36,7 @@ export class TodoItem {
     startIndex: number,
     length: number,
     actionDate?: DateTime,
+    sourceText?: string,
   ) {
     this.status = status;
     this.description = description;
@@ -43,5 +45,6 @@ export class TodoItem {
     this.sourceFilePath = sourceFilePath;
     this.startIndex = startIndex;
     this.length = length;
+    this.sourceText = sourceText;
   }
 }
