@@ -17,7 +17,7 @@ export class TodoParser {
     this.dateParser = dateParser;
   }
 
-  async parseTasks(filePath: string, fileContents: string): Promise<TodoItem[]> {
+  async parseTasks(filePath: string, fileContents: string, outstandingOnly = false): Promise<TodoItem[]> {
     // Every supported task has a list marker before its checkbox.
     if (!/[-+*.)][ \t]+\[[ \txX]?\]/.test(fileContents)) {
       return [];
@@ -111,7 +111,7 @@ export class TodoParser {
         }
 
         const task = listPrefix && itemContent.match(taskPattern);
-        if (task) {
+        if (task && (!outstandingOnly || task[1].toLowerCase() !== 'x')) {
           const lineStart = (line.index ?? 0) + line[0].indexOf(rawLine);
           todos.push(this.parseTask(filePath, task, lineStart + quotePrefix.length + listPrefix.length));
         }

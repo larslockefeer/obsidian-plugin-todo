@@ -1,4 +1,4 @@
-import { Before, Given, Then, When } from '@wdio/cucumber-framework';
+import { After, Before, Given, Then, When } from '@wdio/cucumber-framework';
 import { browser, expect } from '@wdio/globals';
 import { obsidianPage } from 'wdio-obsidian-service';
 
@@ -27,6 +27,66 @@ Before(async () => {
     pluginId,
     viewType,
   );
+});
+
+After(async () => {
+  await finishPausedReindex();
+});
+
+Given('all tasks in my vault are complete', async () => {
+  await browser.executeObsidian(async ({ app }, id) => {
+    for (const file of app.vault.getMarkdownFiles()) {
+      const contents = await app.vault.read(file);
+      const completed = contents.replace(/([-*] )\[[ \t]?\](?=\s)/g, '$1[x]');
+      if (completed !== contents) await app.vault.modify(file, completed);
+    }
+    await app.plugins.plugins[id].todoIndex.initialize();
+  }, pluginId);
+});
+
+When('a vault reindex is paused', async () => {
+  await browser.executeObsidian(async ({ app }, id) => {
+    const index = app.plugins.plugins[id].todoIndex;
+    const cachedRead = app.vault.cachedRead;
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    app.vault.cachedRead = async (file) => {
+      if (file.path === 'Tasks.md') await gate;
+      return cachedRead.call(app.vault, file);
+    };
+    const indexing = index.initialize();
+    window.finishTodoTestReindex = async () => {
+      app.vault.cachedRead = cachedRead;
+      release();
+      await indexing;
+      delete window.finishTodoTestReindex;
+    };
+  }, pluginId);
+});
+
+When('the vault reindex finishes', finishPausedReindex);
+
+async function finishPausedReindex() {
+  await browser.executeObsidian(async () => {
+    await window.finishTodoTestReindex?.();
+  });
+}
+
+Then('I should see the loading state without tasks', async () => {
+  await expect(browser.$('.todo-item-view-status-title')).toHaveText('Loading tasks…');
+  await expect(browser.$('.todo-item-view-spinner')).toBeDisplayed();
+  await expect(browser.$('.todo-item-view-item')).not.toExist();
+});
+
+Then('the loading state should be gone', async () => {
+  await expect(browser.$('.todo-item-view-spinner')).not.toExist();
+});
+
+Then('I should see the empty state {string}', async (message) => {
+  await expect(browser.$('.todo-item-view-status-title')).toHaveText(message);
+  await expect(browser.$('.todo-item-view-status-icon svg')).toBeDisplayed();
+  await expect(browser.$('.todo-item-view-spinner')).not.toExist();
+  await expect(browser.$('.todo-item-view-item')).not.toExist();
 });
 
 Given('the TODO view is open', async () => {
@@ -195,3 +255,17 @@ async function waitForTask(description) {
   });
   return findTask(description);
 }
+
+When('I close and reopen the TODO view', async () => {
+  await browser.executeObsidian(
+    async ({ app }, id, type) => {
+      app.workspace.getLeavesOfType(type).forEach((leaf) => leaf.detach());
+      await app.plugins.plugins[id].initLeaf();
+      const leaf = app.workspace.getLeavesOfType(type)[0];
+      await app.workspace.revealLeaf(leaf);
+    },
+    pluginId,
+    viewType,
+  );
+  await browser.waitUntil(async () => (await browser.$$('.todo-item-view-toolbar-item')).length === 4);
+});

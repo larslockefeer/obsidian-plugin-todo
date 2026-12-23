@@ -47,3 +47,40 @@ Feature: Review TODOs by category
     When I open the "Today" list
     Then I should see "Daily note task"
     And the due date for "Daily note task" should be "2000-05-25"
+
+  Scenario: Reopening the view shows tasks without waiting for a vault change
+    When I open the "Inbox" list
+    Then I should see "Inbox task"
+    When I close and reopen the TODO view
+    And I open the "Inbox" list
+    Then I should see "Inbox task"
+
+  Scenario: Indexing shows only the loading state until all tasks are ready
+    When I open the "Inbox" list
+    Then I should see "Inbox task"
+    When a vault reindex is paused
+    Then I should see the loading state without tasks
+    When I open the "Scheduled" list
+    Then I should see the loading state without tasks
+    When the vault reindex finishes
+    Then I should see "Earlier scheduled task"
+    And the loading state should be gone
+
+  Scenario Outline: An empty category explains which tasks belong there
+    Given all tasks in my vault are complete
+    When I open the "<list>" list
+    Then I should see the empty state "<message>"
+
+    Examples:
+      | list          | message              |
+      | Today         | No tasks for today   |
+      | Scheduled     | No scheduled tasks   |
+      | Inbox         | Inbox is empty       |
+      | Someday/Maybe | No someday tasks     |
+
+  Scenario: Completing the final task shows the empty state
+    Given all tasks in my vault are complete
+    And my vault has a task called "Final task" due today
+    When I open the "Today" list
+    And I mark "Final task" as complete
+    Then I should see the empty state "No tasks for today"

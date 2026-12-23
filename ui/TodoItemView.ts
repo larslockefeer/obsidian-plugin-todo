@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { ItemView, MarkdownRenderer, WorkspaceLeaf } from 'obsidian';
+import { ItemView, MarkdownRenderer, setIcon, WorkspaceLeaf } from 'obsidian';
 import { VIEW_TYPE_TODO } from '../constants';
 import { TodoItem, TodoItemStatus } from '../model/TodoItem';
 import { RenderIcon, Icon } from '../ui/icons';
@@ -10,8 +10,29 @@ enum TodoItemViewPane {
   Inbox,
   Someday,
 }
+
+const EMPTY_STATES: Record<TodoItemViewPane, { title: string; description: string }> = {
+  [TodoItemViewPane.Today]: {
+    title: 'No tasks for today',
+    description: 'Tasks due today or overdue appear here.',
+  },
+  [TodoItemViewPane.Scheduled]: {
+    title: 'No scheduled tasks',
+    description: 'Tasks with future due dates appear here.',
+  },
+  [TodoItemViewPane.Inbox]: {
+    title: 'Inbox is empty',
+    description: 'Undated tasks without #someday appear here.',
+  },
+  [TodoItemViewPane.Someday]: {
+    title: 'No someday tasks',
+    description: 'Tasks tagged #someday appear here.',
+  },
+};
+
 export interface TodoItemViewProps {
   todos: TodoItem[];
+  isIndexing?: boolean;
   formatDate: (date: DateTime) => string;
   openFile: (filePath: string) => void;
   toggleTodo: (todo: TodoItem, newStatus: TodoItemStatus) => void;
@@ -45,12 +66,20 @@ export class TodoItemView extends ItemView {
     return 'checkmark';
   }
 
+  onOpen(): Promise<void> {
+    this.render();
+    return Promise.resolve();
+  }
+
   onClose(): Promise<void> {
     return Promise.resolve();
   }
 
   public setProps(setter: (currentProps: TodoItemViewProps) => TodoItemViewProps): void {
+    const wasIndexing = this.props.isIndexing;
     this.props = setter(this.props);
+    // Keep the spinner and live region intact while index batches arrive.
+    if (wasIndexing && this.props.isIndexing) return;
     this.render();
   }
 
@@ -66,9 +95,34 @@ export class TodoItemView extends ItemView {
       el.createDiv('todo-item-view-toolbar', (el) => {
         this.renderToolBar(el);
       });
+      if (this.props.isIndexing) {
+        this.renderStatus(el, 'Loading tasks…', 'Scanning your vault for outstanding tasks.', true);
+        return;
+      }
+
+      const todos = this.props.todos.filter((todo) => this.filterForState(todo));
+      if (todos.length === 0) {
+        const { title, description } = EMPTY_STATES[this.state.activePane];
+        this.renderStatus(el, title, description, false);
+        return;
+      }
+
       el.createDiv('todo-item-view-items', (el) => {
-        this.renderItems(el);
+        this.renderItems(el, todos);
       });
+    });
+  }
+
+  private renderStatus(container: HTMLDivElement, title: string, description: string, isLoading: boolean): void {
+    container.createDiv({ cls: 'todo-item-view-status', attr: { role: 'status' } }, (el) => {
+      const icon = el.createDiv({ cls: 'todo-item-view-status-icon', attr: { 'aria-hidden': 'true' } });
+      if (isLoading) {
+        icon.addClass('todo-item-view-spinner');
+      } else {
+        setIcon(icon, 'circle-check');
+      }
+      el.createDiv({ cls: 'todo-item-view-status-title', text: title });
+      el.createDiv({ cls: 'todo-item-view-status-description', text: description });
     });
   }
 
@@ -103,9 +157,8 @@ export class TodoItemView extends ItemView {
     });
   }
 
-  private renderItems(container: HTMLDivElement) {
-    this.props.todos
-      .filter((todo, index, todos) => this.filterForState(todo, index, todos))
+  private renderItems(container: HTMLDivElement, todos: TodoItem[]) {
+    todos
       .sort((a, b) => this.sortByActionDate(a, b))
       .forEach((todo) => {
         container.createDiv('todo-item-view-item', (el) => {
@@ -140,7 +193,7 @@ export class TodoItemView extends ItemView {
       });
   }
 
-  private filterForState(value: TodoItem, _index: number, _array: TodoItem[]): boolean {
+  private filterForState(value: TodoItem): boolean {
     const isToday = (date: DateTime) => {
       const today = DateTime.now();
       return date.day == today.day && date.month == today.month && date.year == today.year;
