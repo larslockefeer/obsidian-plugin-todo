@@ -56,6 +56,14 @@ export default defineConfig([
     },
   },
   {
+    // Theme downloads run in Node.js before launching Obsidian.
+    files: ["e2e/visual-themes.mjs"],
+    rules: {
+      "obsidianmd/no-nodejs-modules": "off",
+      "no-restricted-globals": "off",
+    },
+  },
+  {
     files: ["**/*.test.ts"],
     languageOptions: {
       globals: {

@@ -1,7 +1,7 @@
 Feature: Theme-compatible TODO appearance
   Scenario Outline: Task lists and status states match the approved appearance
     Given the TODO view is open
-    And the visual test uses the "<theme>" theme
+    And the visual test uses the "<theme>" theme in "<mode>" mode
     When I open the "Today" list
     Then the "today" view should match its visual snapshot
     When I open the "Scheduled" list
@@ -19,7 +19,19 @@ Feature: Theme-compatible TODO appearance
     And the "empty" view should match its visual snapshot
 
     Examples:
-      | theme |
-      | light |
-      | dark |
-      | custom-dark |
+      | theme       | mode  |
+      | default     | light |
+      | default     | dark  |
+      | custom      | dark  |
+      | Minimal     | light |
+      | Minimal     | dark  |
+      | Wasp        | light |
+      | Wasp        | dark  |
+      | Blue Topaz  | light |
+      | Blue Topaz  | dark  |
+      | Things      | light |
+      | Things      | dark  |
+      | Border      | light |
+      | Border      | dark  |
+      | Catppuccin  | light |
+      | Catppuccin  | dark  |

@@ -38,7 +38,9 @@ div.todo-item-view-item p {
 }
 
 div.todo-item-view-item span.due-date {
-    padding: 5px 8px 5px 8px;
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 8px;
     font-size: var(--font-ui-smaller);
     border-radius: 12px;
     color: var(--text-normal);
@@ -69,9 +71,19 @@ div.todo-item-view-item-link {
     flex-shrink: 0;
     cursor: pointer;
     padding-left: 8px;
+    color: var(--text-muted);
 }
 
-div.todo-item-view-item-link svg, div.todo-item-view-toolbar-item svg {
+div.todo-item-view-item-link:hover {
+    color: var(--text-accent);
+}
+
+div.todo-item-view-item-link svg {
+    width: var(--icon-size, 18px);
+    height: var(--icon-size, 18px);
+}
+
+div.todo-item-view-toolbar-item svg {
     fill: var(--text-muted);
 }
 

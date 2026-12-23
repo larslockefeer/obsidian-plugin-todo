@@ -36,8 +36,12 @@ does not measure mobile-device performance.
 
 The visual suite uses the actual plugin in Obsidian 1.16.2 (both the app and
 installer are pinned independently of the functional E2E suite). It captures the
-TODO panel in default light, default dark, and a synthetic custom dark palette
-with a teal accent. Each theme covers all four lists, loading and empty states.
+TODO panel in default light, default dark, a synthetic custom dark palette
+with a teal accent, and six community themes (Minimal, Wasp, Blue Topaz, Things,
+Border and Catppuccin), each in light and dark mode. All 15 variants cover the
+four lists, loading and empty states, for a total of 90 snapshots. The community
+theme CSS and manifests are fetched from pinned upstream commits listed in
+`e2e/visual-themes.mjs`, cached locally, and installed by the Obsidian test runner.
 The suite also checks that every date badge meets a 4.5:1 text contrast ratio.
 
 The approved PNG baselines are tracked in `e2e/snapshots/`. On each run, the
@@ -49,7 +53,8 @@ pixel difference over the tolerance fails the test.
 
 For reproducible captures, use Ubuntu 24.04 with the DejaVu Sans font
 (`fonts-dejavu-core`), Node 22, and a 1280×1024 virtual display. The scenario fixes
-the date, panel dimensions, font and spinner animation. CI uses the same
+the date, panel dimensions, font and spinner animation. Chromium disables LCD
+subpixel antialiasing and font hinting for consistent text rendering. CI uses the same
 display setup as the functional tests.
 
 Run the suite from the repository root:

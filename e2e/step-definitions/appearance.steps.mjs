@@ -1,5 +1,6 @@
 import { After, Given, Then } from '@wdio/cucumber-framework';
 import { browser, expect } from '@wdio/globals';
+import { obsidianPage } from 'wdio-obsidian-service';
 import process from 'node:process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -12,9 +13,10 @@ const update = process.env.UPDATE_VISUAL_SNAPSHOTS === '1';
 
 let theme;
 
-Given('the visual test uses the {string} theme', async (name) => {
-  theme = name;
-  await browser.executeObsidian(async ({ app }, name) => {
+Given('the visual test uses the {string} theme in {string} mode', async (name, mode) => {
+  theme = name === 'default' ? mode : `${name.toLowerCase().replaceAll(' ', '-')}-${mode}`;
+  await obsidianPage.setTheme(name === 'default' || name === 'custom' ? 'default' : name);
+  await browser.executeObsidian(async ({ app }, name, mode) => {
     const body = document.body;
     const originalClass = body.className;
     const originalNow = Date.now;
@@ -23,10 +25,10 @@ Given('the visual test uses the {string} theme', async (name) => {
       Date.now = originalNow;
       delete window.restoreTodoAppearance;
     };
-    body.classList.toggle('theme-light', name === 'light');
-    body.classList.toggle('theme-dark', name !== 'light');
+    body.classList.toggle('theme-light', mode === 'light');
+    body.classList.toggle('theme-dark', mode === 'dark');
     body.classList.add('todo-visual-theme');
-    body.classList.toggle('todo-visual-custom-theme', name === 'custom-dark');
+    body.classList.toggle('todo-visual-custom-theme', name === 'custom');
     Date.now = () => new Date('2025-03-15T12:00:00Z').getTime();
     await app.vault.create('Visual tasks.md', '- [ ] Review **project** plan #2025-03-15');
     await app.plugins.plugins['obsidian-plugin-todo'].todoIndex.initialize();
@@ -66,12 +68,13 @@ Given('the visual test uses the {string} theme', async (name) => {
       style.remove();
       restore();
     };
-  }, name);
+  }, name, mode);
 });
 
 After(async () => {
   if (!theme) return;
   await browser.execute(() => window.restoreTodoAppearance?.());
+  await obsidianPage.setTheme('default');
   theme = undefined;
 });
 
@@ -90,8 +93,14 @@ Then('the {string} view should match its visual snapshot', async (state) => {
   await (await view.$('..')).saveScreenshot(fileURLToPath(actualPath));
   const actual = PNG.sync.read(await readFile(actualPath));
   const contrastRatios = await browser.execute(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
     const luminance = (color) => {
-      const channels = color.match(/[\d.]+/g).slice(0, 3).map((value) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const channels = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3)).map((value) => {
         const channel = Number(value) / 255;
         return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
       });

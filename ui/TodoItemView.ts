@@ -184,7 +184,9 @@ export class TodoItemView extends ItemView {
             }
           });
           el.createDiv('todo-item-view-item-link', (el) => {
-            el.appendChild(RenderIcon(Icon.Reveal, 'Open file'));
+            setIcon(el, 'external-link');
+            el.setAttribute('aria-label', 'Open file');
+            el.setAttribute('title', 'Open file');
             el.onClickEvent(() => {
               this.openFile(todo);
             });

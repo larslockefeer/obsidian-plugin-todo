@@ -1,6 +1,5 @@
 export enum Icon {
   Inbox,
-  Reveal,
   Scheduled,
   Someday,
   Today,
@@ -17,8 +16,6 @@ const svgForIcon = (icon: Icon): ((arg0: string, arg1: string) => string) => {
   switch (icon) {
     case Icon.Inbox:
       return inboxIcon;
-    case Icon.Reveal:
-      return revealIcon;
     case Icon.Scheduled:
       return scheduledIcon;
     case Icon.Someday:
@@ -34,16 +31,6 @@ const inboxIcon = (title: string, description: string): string => `
   <description>${description}</description>
   <path d="M0 0h24v24H0V0z" fill="none"/>
   <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5v-3h3.56c.69 1.19 1.97 2 3.45 2s2.75-.81 3.45-2H19v3zm0-5h-4.99c0 1.1-.9 2-2 2s-2-.9-2-2H5V5h14v9z"/>
-</svg>
-`;
-
-const revealIcon = (title: string, description: string): string => `
-<svg xmlns="http://www.w3.org/2000/svg" enable-background="new 0 0 24 24" height="24" viewBox="0 0 24 24" width="24" role="img" aria-label="${
-  title + description
-}">
-  <title>${title}</title>
-  <description>${description}</description>
-  <rect fill="none" height="24" width="24"/><path d="M9,5v2h6.59L4,18.59L5.41,20L17,8.41V15h2V5H9z"/>
 </svg>
 `;
 
