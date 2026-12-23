@@ -16,7 +16,7 @@ jobs:
       - run: npm install --global yarn@1.22.22
       - run: yarn install --frozen-lockfile
       - run: yarn build
-      - name: Capture the five full-window views
+      - name: Capture high-resolution full-window views and the theme gallery
         run: |
           mkdir -p e2e-artifacts/readme-vault
           cp -R DemoVault e2e-artifacts/readme-vault/DemoVault

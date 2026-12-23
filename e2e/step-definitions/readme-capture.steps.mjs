@@ -2,7 +2,8 @@ import { Given, When, Then } from '@wdio/cucumber-framework';
 import { browser } from '@wdio/globals';
 import { obsidianPage } from 'wdio-obsidian-service';
 import { fileURLToPath } from 'node:url';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { PNG } from 'pngjs';
 
 const output = new URL('../../e2e-artifacts/readme/', import.meta.url);
 
@@ -17,6 +18,7 @@ Given('the TODO view is open', async () => {
 
 Given('the README task examples are loaded', async () => {
   await obsidianPage.setTheme('Minimal');
+  await browser.sendCommandAndGetResult('Emulation.setDeviceMetricsOverride', { width: 1618, height: 970, deviceScaleFactor: 2, mobile: false, screenWidth: 1618, screenHeight: 970 });
   await browser.executeObsidian(async ({ app }) => {
     Date.now = () => new Date('2026-12-23T12:00:00Z').getTime();
     document.body.classList.remove('theme-dark');
@@ -80,5 +82,38 @@ Then('I capture the README screenshot {string}', async (name) => {
     await document.fonts.ready;
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
-  await browser.saveScreenshot(fileURLToPath(new URL(`${name}.png`, output)));
+  const { data } = await browser.sendCommandAndGetResult('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: true });
+  await writeFile(fileURLToPath(new URL(`${name}.png`, output)), Buffer.from(data, 'base64'));
+});
+
+Then('I capture the README theme gallery', async () => {
+  const themes = ['Wasp', 'AnuPpuccin', 'Blue Topaz', 'Things', 'ITS Theme', 'Border', 'GitHub Theme', 'Catppuccin'];
+  for (const theme of themes) {
+    await obsidianPage.setTheme(theme);
+    // Obsidian loads a community theme stylesheet asynchronously.
+    await browser.pause(750);
+    for (const mode of ['light', 'dark']) {
+      await browser.execute(async (mode) => {
+        document.body.classList.toggle('theme-light', mode === 'light');
+        document.body.classList.toggle('theme-dark', mode === 'dark');
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, mode);
+      const rect = await browser.execute(() => {
+        const panel = document.querySelector('.todo-item-view-container').parentElement;
+        const { x, y, width } = panel.getBoundingClientRect();
+        return { x, y, width, height: 300, dpr: window.devicePixelRatio };
+      });
+      const { data } = await browser.sendCommandAndGetResult('Page.captureScreenshot', { format: 'png', fromSurface: true, captureBeyondViewport: true });
+      const screenshot = PNG.sync.read(Buffer.from(data, 'base64'));
+      const x = Math.round(rect.x * rect.dpr);
+      const y = Math.round(rect.y * rect.dpr);
+      const width = Math.min(Math.round(rect.width * rect.dpr), screenshot.width - x);
+      const height = Math.round(rect.height * rect.dpr);
+      const crop = new PNG({ width, height });
+      PNG.bitblt(screenshot, crop, x, y, width, height, 0, 0);
+      const name = theme.toLowerCase().replaceAll(' ', '-');
+      await writeFile(fileURLToPath(new URL(`theme-${name}-${mode}.png`, output)), PNG.sync.write(crop));
+    }
+  }
 });

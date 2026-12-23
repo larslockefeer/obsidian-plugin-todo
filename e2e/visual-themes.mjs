@@ -8,6 +8,9 @@ export const communityThemes = [
   { name: 'Blue Topaz', repo: 'pkm-er/Blue-Topaz_Obsidian-css', commit: '25e98ad6eba1bf5c956898a09ef6fc9a4df48c56' },
   { name: 'Things', repo: 'colineckert/obsidian-things', commit: '98dd0d1de1cb02ad49390e3558ae82dd2c871200' },
   { name: 'Border', repo: 'akifyss/obsidian-border', commit: 'e78750f39410ba10492544c79a78ae3aa5ddefe5' },
+  { name: 'AnuPpuccin', repo: 'anuppuccin/AnuPpuccin', commit: '88e6ab34d7fd762e7212865b9b8cffdd870ab285' },
+  { name: 'ITS Theme', repo: 'slrvb/Obsidian--ITS-Theme', commit: 'd18211d8c17e935138aef9a5b39e964b0bf09eaf' },
+  { name: 'GitHub Theme', repo: 'krios2146/obsidian-theme-github', commit: '0ec83a88de1161ed0311f76b2e962b6a233121da' },
   { name: 'Catppuccin', repo: 'catppuccin/obsidian', commit: '29cc65e01b486b898ce44985da48ad76f984f1bc' },
 ];
 

@@ -13,3 +13,4 @@ Feature: README screenshots
     When I switch the README to dark mode
     And I open the "Today" list
     Then I capture the README screenshot "dark-today"
+    Then I capture the README theme gallery
