@@ -9,8 +9,8 @@ div.todo-item-view-toolbar {
     flex-shrink: 0;
     justify-content: center;
     align-items: center;
-    border-bottom: 1px solid #cccccc;
-    border-top: 1px solid #cccccc;
+    border-bottom: 1px solid var(--background-modifier-border);
+    border-top: 1px solid var(--background-modifier-border);
 }
 
 div.todo-item-view-toolbar-item {
@@ -39,20 +39,19 @@ div.todo-item-view-item p {
 
 div.todo-item-view-item span.due-date {
     padding: 5px 8px 5px 8px;
-    font-size: 0.6em;
+    font-size: var(--font-ui-smaller);
     border-radius: 12px;
-    background-color: #fbb034;
-    border-color: #fbb034;
+    color: var(--text-normal);
+    background-color: var(--background-secondary);
+    border: 1px solid var(--color-orange);
 }
 
 div.todo-item-view-item span.due-date.overdue {
-    background-color: #ff2400;
-    border-color: #ff2400;
+    border-color: var(--color-red);
 }
 
 div.todo-item-view-item span.due-date.future-due {
-    background-color: #6fdf94;
-    border-color: #6fdf94;
+    border-color: var(--color-green);
 }
 
 div.todo-item-view-item-checkbox {
@@ -73,11 +72,11 @@ div.todo-item-view-item-link {
 }
 
 div.todo-item-view-item-link svg, div.todo-item-view-toolbar-item svg {
-    fill: #cccccc;
+    fill: var(--text-muted);
 }
 
 div.todo-item-view-toolbar-item.active svg {
-    fill: #7f6df2;
+    fill: var(--text-accent);
 }
 
 .todo-item-view-status {

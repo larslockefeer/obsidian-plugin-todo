@@ -48,6 +48,14 @@ export default defineConfig([
     },
   },
   {
+    // Visual fixtures inject a controlled theme into the disposable Obsidian app.
+    files: ["e2e/step-definitions/appearance.steps.mjs"],
+    rules: {
+      "obsidianmd/no-nodejs-modules": "off",
+      "obsidianmd/no-forbidden-elements": "off",
+    },
+  },
+  {
     files: ["**/*.test.ts"],
     languageOptions: {
       globals: {

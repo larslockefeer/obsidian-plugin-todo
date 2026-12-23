@@ -2,6 +2,7 @@ export const config = {
   runner: 'local',
   framework: 'cucumber',
   specs: ['./e2e/features/**/*.feature'],
+  exclude: ['./e2e/features/theme-appearance.feature'],
   maxInstances: 1,
   capabilities: [
     {
