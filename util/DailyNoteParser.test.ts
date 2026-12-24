@@ -66,3 +66,12 @@ test.each([
 
   expect(extractDueDateFromDailyNotesFile(path)?.toISODate()).toBe(expected);
 });
+
+test.each([
+  ['Notes/2024/02/29.md', '2024-02-29'],
+  ['Notes/2025/02/29.md', undefined],
+])('validates a date split across folders and filename in %s', (path, expected) => {
+  mockDailyNoteSettings.mockReturnValue({ folder: 'Notes', format: 'YYYY/MM/DD' });
+
+  expect(extractDueDateFromDailyNotesFile(path)?.toISODate()).toBe(expected);
+});
