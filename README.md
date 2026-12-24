@@ -18,7 +18,9 @@ Obsidian with the Minimal theme and the demo vault.
 
 ### Today
 
-![Full Obsidian window with the Today list](assets/today.png)
+![Obsidian with TODO and Home improvements open side by side and tasks from both in the Today list](assets/today.png)
+
+Today collects “Buy milk” and “Do today” from `TODO.md` and “Fix broken window” from `Projects/Home improvements.md`. The arrow beside each task opens its source note.
 
 ### Scheduled
 
