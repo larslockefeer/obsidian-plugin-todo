@@ -84,3 +84,13 @@ Feature: Review TODOs by category
     When I open the "Today" list
     And I mark "Final task" as complete
     Then I should see the empty state "No tasks for today"
+
+  Scenario Outline: Internal links in task descriptions open notes
+    When I open the "Inbox" list
+    And I click the description link in "<task>"
+    Then the active note should be "Links/Target.md"
+
+    Examples:
+      | task           |
+      | Wikilink task  |
+      | Relative task  |

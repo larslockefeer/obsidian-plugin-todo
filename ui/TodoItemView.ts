@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { ItemView, MarkdownRenderer, setIcon, WorkspaceLeaf } from 'obsidian';
+import { ItemView, Keymap, MarkdownRenderer, setIcon, WorkspaceLeaf } from 'obsidian';
 import { VIEW_TYPE_TODO } from '../constants';
 import { TodoItem, TodoItemStatus } from '../model/TodoItem';
 import { RenderIcon, Icon } from '../ui/icons';
@@ -171,6 +171,20 @@ export class TodoItemView extends ItemView {
             });
           });
           el.createDiv('todo-item-view-item-description', (el) => {
+            el.addEventListener('click', (event) => {
+              const ElementType = el.ownerDocument.defaultView?.Element ?? Element;
+              if (!(event.target instanceof ElementType)) return;
+
+              const link = event.target.closest('a.internal-link');
+              const linkText = link?.getAttribute('data-href') ?? link?.getAttribute('href');
+              if (!linkText) return;
+
+              // Route internal links through Obsidian before the anchor's default navigation.
+              event.preventDefault();
+              event.stopPropagation();
+              void this.app.workspace.openLinkText(linkText, todo.sourceFilePath, Keymap.isModEvent(event))
+                .catch((error: unknown) => console.error('[Vault Todos] Failed to open task link', error));
+            }, { capture: true });
             void MarkdownRenderer.render(this.app, todo.description, el, todo.sourceFilePath, this);
             if (todo.actionDate) {
               el.createSpan('due-date', (el) => {

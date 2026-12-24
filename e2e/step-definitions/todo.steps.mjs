@@ -268,3 +268,8 @@ When('I close and reopen the TODO view', async () => {
   );
   await browser.waitUntil(async () => (await browser.$$('.todo-item-view-toolbar-item')).length === 4);
 });
+
+When('I click the description link in {string}', async (description) => {
+  const row = await waitForTask(description);
+  await row.$('.todo-item-view-item-description a').click();
+});

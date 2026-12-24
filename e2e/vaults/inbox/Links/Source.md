@@ -1,0 +1,2 @@
+- [ ] Wikilink task [[Links/Target]]
+- [ ] Relative task [Open target](./Target.md)
