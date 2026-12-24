@@ -89,7 +89,9 @@ Then('the {string} view should match its visual snapshot', async (state) => {
   await mkdir(artifactDir, { recursive: true });
   const actualPath = new URL(name, artifactDir);
   const diffPath = new URL(name.replace('.png', '-diff.png'), artifactDir);
+  const reviewBaseline = new URL(name.replace('.png', '-baseline.png'), artifactDir);
   await rm(diffPath, { force: true });
+  await rm(reviewBaseline, { force: true });
   await (await view.$('..')).saveScreenshot(fileURLToPath(actualPath));
   const actual = PNG.sync.read(await readFile(actualPath));
   const iconOffsets = await browser.execute(() =>
@@ -140,7 +142,11 @@ Then('the {string} view should match its visual snapshot', async (state) => {
     await writeFile(baseline, PNG.sync.write(actual));
     return;
   }
-  const expected = PNG.sync.read(await readFile(baseline));
+  const baselineImage = await readFile(baseline);
+  const expected = PNG.sync.read(baselineImage);
+  if (actual.width !== expected.width || actual.height !== expected.height) {
+    await writeFile(reviewBaseline, baselineImage);
+  }
   await expect([actual.width, actual.height]).toEqual([expected.width, expected.height]);
   // The leftmost pixel belongs to Obsidian's workspace divider. Its focus
   // color can change independently of the plugin between test runs.
@@ -153,5 +159,9 @@ Then('the {string} view should match its visual snapshot', async (state) => {
   if (different > 0) {
     await writeFile(diffPath, PNG.sync.write(diff));
   }
-  await expect(different / (actual.width * actual.height)).toBeLessThanOrEqual(0.001);
+  const changedFraction = different / (actual.width * actual.height);
+  if (changedFraction > 0.001) {
+    await writeFile(reviewBaseline, baselineImage);
+  }
+  await expect(changedFraction).toBeLessThanOrEqual(0.001);
 });
