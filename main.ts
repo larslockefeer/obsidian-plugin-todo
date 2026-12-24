@@ -13,6 +13,7 @@ export default class TodoPlugin extends Plugin {
   private todoIndex: TodoIndex;
 
   private pluginSettings: TodoPluginSettings;
+  private settingsWrite = Promise.resolve();
 
   constructor(app: App, manifest: PluginManifest) {
     super(app, manifest);
@@ -99,8 +100,10 @@ export default class TodoPlugin extends Plugin {
   async updateSettings(settings: TodoPluginSettings): Promise<void> {
     this.pluginSettings = settings;
     this.dateFormatter = new DateFormatter(this.pluginSettings.dateFormat);
-    await this.saveData(this.pluginSettings);
     this.todoIndex.setSettings(settings);
+    const write = this.settingsWrite.then(() => this.saveData(settings));
+    this.settingsWrite = write.catch((): void => undefined);
+    await write;
   }
 
   private async triggerIndex(): Promise<void> {

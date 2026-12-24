@@ -7,6 +7,14 @@ import { TodoParser } from '../model/TodoParser';
 const READ_CONCURRENCY = 8;
 const NOTIFY_INTERVAL_MS = 100;
 
+function matchesPath(path: string, rules: string[]): boolean {
+  return rules.some((rule) => path === rule || path.startsWith(`${rule}/`));
+}
+
+function samePaths(previous: string[], current: string[]): boolean {
+  return previous.length === current.length && previous.every((path, index) => path === current[index]);
+}
+
 export class TodoIndex {
   private todos = new Map<string, TodoItem[]>();
   private settings: TodoPluginSettings;
@@ -42,11 +50,14 @@ export class TodoIndex {
     this.indexing = true;
     // Subscribe before reading: mobile sync and edits can arrive during the scan.
     this.registerEventHandlers();
-    const files = this.vault.getMarkdownFiles().map((file) => ({
-      file,
-      path: file.path,
-      revision: this.revisions.get(file.path) ?? 0,
-    }));
+    const files = this.vault
+      .getMarkdownFiles()
+      .filter((file) => this.shouldIndex(file.path))
+      .map((file) => ({
+        file,
+        path: file.path,
+        revision: this.revisions.get(file.path) ?? 0,
+      }));
     const paths = new Set(files.map(({ path }) => path));
     for (const path of this.todos.keys()) {
       if (!paths.has(path)) this.todos.delete(path);
@@ -133,7 +144,10 @@ export class TodoIndex {
     this.parser = this.createParser();
     if (
       this.eventRefs.length &&
-      (oldSettings.dateFormat !== settings.dateFormat || oldSettings.dateTagFormat !== settings.dateTagFormat)
+      (oldSettings.dateFormat !== settings.dateFormat ||
+        oldSettings.dateTagFormat !== settings.dateTagFormat ||
+        !samePaths(oldSettings.includedPaths, settings.includedPaths) ||
+        !samePaths(oldSettings.excludedPaths, settings.excludedPaths))
     ) {
       void this.initialize().catch((error: unknown) => {
         console.error('[obsidian-plugin-todo] Failed to reindex tasks', error);
@@ -145,8 +159,13 @@ export class TodoIndex {
     return new TodoParser(new DateParser(this.settings.dateTagFormat, this.settings.dateFormat));
   }
 
+  private shouldIndex(path: string): boolean {
+    const { includedPaths, excludedPaths } = this.settings;
+    return !matchesPath(path, excludedPaths) && (!includedPaths.length || matchesPath(path, includedPaths));
+  }
+
   private indexAbstractFile(file: TAbstractFile): void {
-    if (file instanceof TFile && file.extension === 'md') void this.indexFile(file);
+    if (file instanceof TFile && file.extension === 'md' && this.shouldIndex(file.path)) void this.indexFile(file);
   }
 
   private async indexFile(file: TFile): Promise<void> {

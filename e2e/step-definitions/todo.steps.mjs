@@ -4,6 +4,7 @@ import { obsidianPage } from 'wdio-obsidian-service';
 
 const viewType = 'online.larslockefeer.obsidian-plugin-todo';
 const pluginId = 'obsidian-plugin-todo';
+let vaultWindow;
 const listIndexes = {
   Today: 0,
   Scheduled: 1,
@@ -12,6 +13,7 @@ const listIndexes = {
 };
 
 Before(async () => {
+  vaultWindow = await browser.getWindowHandle();
   await obsidianPage.resetVault();
   await browser.executeObsidian(
     async ({ app }, id, type) => {
@@ -21,6 +23,8 @@ Before(async () => {
         dateFormat: 'yyyy-MM-dd',
         dateTagFormat: '#%date%',
         openFilesInNewLeaf: true,
+        includedPaths: [],
+        excludedPaths: [],
       });
       app.workspace.getLeavesOfType(type).forEach((leaf) => app.workspace.revealLeaf(leaf));
     },
@@ -30,6 +34,7 @@ Before(async () => {
 });
 
 After(async () => {
+  await closeVaultTodosSettings();
   await finishPausedReindex();
 });
 
@@ -272,4 +277,69 @@ When('I close and reopen the TODO view', async () => {
 When('I click the description link in {string}', async (description) => {
   const row = await waitForTask(description);
   await row.$('.todo-item-view-item-description a').click();
+});
+
+Given('{string} contains an inbox task called {string}', async (path, description) => {
+  await browser.executeObsidian(async ({ app }, path, description) => {
+    const parts = path.split('/');
+    parts.pop();
+    let folder = '';
+    for (const part of parts) {
+      folder = folder ? `${folder}/${part}` : part;
+      if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder);
+    }
+    await app.vault.create(path, `- [ ] ${description}`);
+  }, path, description);
+});
+
+When('I open Vault Todos settings', async () => {
+  const headings = await browser.executeObsidian(({ app }, id) => {
+    const tab = app.setting.openTabById(id);
+    return Array.from(tab.containerEl.querySelectorAll('.setting-item-heading .setting-item-name'), (el) => el.textContent);
+  }, pluginId);
+  await expect(headings).toEqual(['Task sources', 'Dates and tags', 'Navigation']);
+
+  // Recent desktop Obsidian opens settings in a separate window.
+  await browser.waitUntil(async () => {
+    for (const handle of await browser.getWindowHandles()) {
+      await browser.switchToWindow(handle);
+      if (await browser.$('input[aria-label="Include files or folders"]').isExisting()) return true;
+    }
+    return false;
+  });
+});
+
+When('I close Vault Todos settings', closeVaultTodosSettings);
+
+async function closeVaultTodosSettings() {
+  await browser.switchToWindow(vaultWindow);
+  await browser.executeObsidian(({ app }) => app.setting.close());
+}
+
+When('I select {string} in {string} with the keyboard', async (path, setting) => {
+  const input = browser.$(`input[aria-label="${setting}"]`);
+  await input.setValue(path);
+  await expect(browser.$(`//*[contains(@class, "suggestion-item")]/div[text()="${path}"]`)).toBeDisplayed();
+  // Obsidian highlights the first suggestion by default.
+  await browser.keys('Enter');
+});
+
+Then('{string} should be listed under {string}', async (path, setting) => {
+  await expect(browser.$(`ul[aria-label="${setting}"] button[aria-label="Remove ${path}"]`)).toBeDisplayed();
+});
+
+Then('{string} should not be suggested again in {string}', async (path, setting) => {
+  const input = browser.$(`input[aria-label="${setting}"]`);
+  await input.setValue(path);
+  await expect(browser.$(`//*[contains(@class, "suggestion-item")]/div[text()="${path}"]`)).not.toExist();
+});
+
+When('I remove {string} from {string}', async (path, setting) => {
+  await browser.$(`ul[aria-label="${setting}"] button[aria-label="Remove ${path}"]`).click();
+});
+
+When('I rename the vault folder {string} to {string}', async (oldPath, newPath) => {
+  await browser.executeObsidian(async ({ app }, oldPath, newPath) => {
+    await app.vault.rename(app.vault.getAbstractFileByPath(oldPath), newPath);
+  }, oldPath, newPath);
 });
