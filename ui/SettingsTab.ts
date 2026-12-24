@@ -5,6 +5,7 @@ import {
   PluginSettingTab,
   requireApiVersion,
   Setting,
+  setIcon,
   TAbstractFile,
   TFile,
   TFolder,
@@ -39,27 +40,20 @@ export class SettingsTab extends PluginSettingTab {
   getSettingDefinitions(): {
     type: 'group';
     heading: string;
-    items: { name: string; desc: string; render: (setting: Setting) => void }[];
+    items: { name: string; desc?: string; render: (setting: Setting) => void }[];
   }[] {
-    const includeDescription =
-      'Collect tasks only from these files and folders. Leave empty to include the whole vault.';
-    const excludeDescription = 'Skip these files and folders, even if they are included above.';
+    const sourcesDescription =
+      'Vault Todos scans the whole vault until you add included paths. ' +
+      'With includes set, only those paths are scanned. Exclusions always win. Folder rules also apply to subfolders.';
     return [
       {
         type: 'group',
-        heading: 'Task sources',
+        heading: 'Navigation',
         items: [
           {
-            name: 'Include files or folders',
-            desc: includeDescription,
-            render: (setting) =>
-              this.renderPathSetting(setting, 'includedPaths', 'Include files or folders', includeDescription),
-          },
-          {
-            name: 'Exclude files or folders',
-            desc: excludeDescription,
-            render: (setting) =>
-              this.renderPathSetting(setting, 'excludedPaths', 'Exclude files or folders', excludeDescription),
+            name: 'Open files in a new leaf',
+            desc: 'Open the file containing a todo in a new leaf instead of replacing the current file.',
+            render: (setting) => this.renderOpenFilesInNewLeaf(setting),
           },
         ],
       },
@@ -81,21 +75,31 @@ export class SettingsTab extends PluginSettingTab {
       },
       {
         type: 'group',
-        heading: 'Navigation',
+        heading: 'Task sources',
         items: [
           {
-            name: 'Open files in a new leaf',
-            desc: 'Open the file containing a todo in a new leaf instead of replacing the current file.',
-            render: (setting) => this.renderOpenFilesInNewLeaf(setting),
+            name: '',
+            desc: sourcesDescription,
+            render: (setting) => {
+              setting.setDesc(sourcesDescription);
+            },
+          },
+          {
+            name: 'Include files or folders',
+            render: (setting) => this.renderPathSetting(setting, 'includedPaths', 'Include files or folders'),
+          },
+          {
+            name: 'Exclude files or folders',
+            render: (setting) => this.renderPathSetting(setting, 'excludedPaths', 'Exclude files or folders'),
           },
         ],
       },
     ];
   }
 
-  private renderPathSetting(setting: Setting, key: PathSetting, name: string, description: string): void {
-    setting.setName(name).setDesc(description);
-    const list = setting.descEl.createEl('ul', { cls: 'vault-todos-path-list' });
+  private renderPathSetting(setting: Setting, key: PathSetting, name: string): void {
+    setting.setName(name).setClass('vault-todos-path-setting');
+    const list = setting.settingEl.createEl('ul', { cls: 'vault-todos-path-list' });
     list.setAttribute('aria-label', name);
 
     setting.addText(({ inputEl }) => {
@@ -119,9 +123,10 @@ export class SettingsTab extends PluginSettingTab {
           const row = list.createEl('li');
           row.createSpan({ text: path });
           const remove = row.createEl('button', {
-            text: 'Remove',
+            cls: 'clickable-icon',
             attr: { type: 'button', 'aria-label': `Remove ${path}` },
           });
+          setIcon(remove, 'x');
           remove.addEventListener('click', () => {
             savePaths(this.plugin.getSettings()[key].filter((selected) => selected !== path));
             inputEl.focus();

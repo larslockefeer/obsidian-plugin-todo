@@ -297,7 +297,7 @@ When('I open Vault Todos settings', async () => {
     const tab = app.setting.openTabById(id);
     return Array.from(tab.containerEl.querySelectorAll('.setting-item-heading .setting-item-name'), (el) => el.textContent);
   }, pluginId);
-  await expect(headings).toEqual(['Task sources', 'Dates and tags', 'Navigation']);
+  await expect(headings).toEqual(['Navigation', 'Dates and tags', 'Task sources']);
 
   // Recent desktop Obsidian opens settings in a separate window.
   await browser.waitUntil(async () => {

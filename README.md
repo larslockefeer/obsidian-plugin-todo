@@ -84,7 +84,7 @@ Markdown checkboxes in unordered lists (`-`, `*`, `+`) and ordered lists (such a
 
 Open **Settings → Vault Todos → Task sources**. Start typing a vault path and select a note or folder from the suggestions. Add a templates or archive folder under **Exclude files or folders** to skip it, or add your task note under **Include files or folders** to limit the lists to that note. Folder selections also cover subfolders.
 
-With no includes, Vault Todos collects tasks from the whole vault. Exclusions take precedence. Use **Remove** next to a path to remove its rule. Rules match the paths shown in settings, so update a rule if you move or rename the note or folder it targets.
+With no includes, Vault Todos collects tasks from the whole vault. Exclusions take precedence. Select the **×** next to a path to remove its rule. Rules match the paths shown in settings, so update a rule if you move or rename the note or folder it targets.
 
 ### Daily Notes
 

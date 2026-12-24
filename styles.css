@@ -154,6 +154,18 @@ div.todo-item-view-toolbar-item.active svg {
     line-height: 1.5;
 }
 
+.setting-item.vault-todos-path-setting {
+  display: block;
+}
+
+.vault-todos-path-setting .setting-item-control {
+  margin-block-start: var(--size-4-2);
+}
+
+.vault-todos-path-setting input {
+  width: 100%;
+}
+
 .vault-todos-path-list {
   list-style: none;
   padding-inline-start: 0;

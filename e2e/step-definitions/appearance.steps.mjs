@@ -132,7 +132,7 @@ Then('the {string} settings pane should match its {string} visual snapshot', asy
   // The desktop settings window opens too short to show all groups in one image.
   await browser.sendCommand('Emulation.setDeviceMetricsOverride', {
     width: 1024,
-    height: 920,
+    height: 1024,
     deviceScaleFactor: 1,
     mobile: false,
   });
