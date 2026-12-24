@@ -13,6 +13,9 @@ jobs:
     timeout-minutes: 30
     outputs:
       parser_report: ${{ steps.parser_benchmark.outputs.report }}
+      visual_result: ${{ steps.obsidian_e2e.outputs.visual_result }}
+      visual_failures: ${{ steps.visual_review.outputs.failures }}
+      visual_artifact: ${{ steps.visual_artifact.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +42,7 @@ jobs:
       - name: Install virtual display
         run: sudo apt-get update && sudo apt-get install --yes xvfb herbstluftwm x11-utils x11-xserver-utils fonts-dejavu-core
       - name: Run Obsidian end-to-end tests
+        id: obsidian_e2e
         run: |
           set -euo pipefail
           Xvfb :99 -screen 0 1280x1024x24 &
@@ -62,17 +66,99 @@ jobs:
           wm_pid=$!
           sleep 1
           yarn test:e2e
-          yarn test:visual
+          if yarn test:visual; then
+            echo "visual_result=passed" >> "$GITHUB_OUTPUT"
+          else
+            echo "visual_result=failed" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
         env:
           DISPLAY: :99
           TZ: UTC
       - name: Upload visual test screenshots
+        id: visual_artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: visual-test-screenshots
           path: e2e-artifacts/visual/
           if-no-files-found: ignore
+
+      - name: Summarize failed snapshots
+        id: visual_review
+        if: ${{ always() && steps.visual_artifact.outputs.artifact-id != '' }}
+        env:
+          ARTIFACT_URL: ${{ steps.visual_artifact.outputs.artifact-url }}
+        run: |
+          shopt -s nullglob
+          snapshots=()
+          for image in e2e-artifacts/visual/*-baseline.png; do
+            name=${image##*/}
+            name=${name%-baseline.png}
+            if [[ "$name" =~ ^[a-z0-9-]+$ ]]; then snapshots+=("$name"); fi
+          done
+          if (( ${#snapshots[@]} == 0 )); then exit 0; fi
+          echo "failures=${snapshots[*]}" >> "$GITHUB_OUTPUT"
+          {
+            echo '### Visual snapshots that need review'
+            echo
+            printf -- '- `%s`\n' "${snapshots[@]}"
+            echo
+            printf '[Download baseline, current and pixel diff images](%s)\n' "$ARTIFACT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  visual-snapshot-comment:
+    needs: test
+    if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.test.outputs.visual_failures != '' || needs.test.outputs.visual_result == 'passed') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    concurrency:
+      group: visual-snapshot-comment-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Publish snapshot review on pull request
+        uses: actions/github-script@v7
+        env:
+          VISUAL_FAILURES: ${{ needs.test.outputs.visual_failures }}
+          ARTIFACT_ID: ${{ needs.test.outputs.visual_artifact }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pull = context.payload.pull_request;
+            const issue_number = pull.number;
+            const { data: current } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number });
+            if (current.head.sha !== pull.head.sha || current.base.sha !== pull.base.sha || current.state !== 'open') return;
+
+            const marker = '<!-- vault-todos-visual-snapshots -->';
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const previous = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker)
+            );
+            const snapshots = process.env.VISUAL_FAILURES.split(' ').filter(name => /^[a-z0-9-]+$/.test(name));
+            const runUrl = [context.serverUrl, owner, repo, 'actions/runs', context.runId].join('/');
+            if (!snapshots.length) {
+              if (previous) {
+                const body = marker + '\n\nVisual snapshots passed. [View CI run](' + runUrl + ')';
+                await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+              }
+              return;
+            }
+
+            const artifact = process.env.ARTIFACT_ID;
+            if (!/^\d+$/.test(artifact)) return;
+            const body = [
+              marker,
+              '### Visual snapshots that need review',
+              snapshots.map(name => '- `' + name + '`').join('\n'),
+              '[Download the baseline, current screenshot, and pixel diff where available](' + runUrl + '/artifacts/' + artifact + ')',
+              'To accept an intended change, commit the replacement snapshot PNGs to this PR. To reject it, fix the rendering and leave the baselines as they are.',
+            ].join('\n\n');
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
 
   parser-benchmark-comment:
     needs: test

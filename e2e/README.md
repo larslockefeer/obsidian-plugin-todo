@@ -59,6 +59,14 @@ the date, panel dimensions, font and spinner animation. Chromium disables LCD
 subpixel antialiasing and font hinting for consistent text rendering. CI uses the same
 display setup as the functional tests.
 
+When a snapshot fails its pixel or size comparison, the CI summary lists it
+and links to the screenshot artifact. For PRs from branches in this repo,
+CI also posts or updates a review comment. The archive includes the current
+PNG, its `-baseline.png` image, and its `-diff.png` image when their dimensions
+match. To accept an intended change, commit the corresponding replacement
+baseline PNGs so GitHub shows the image comparison in **Files changed**.
+To reject a change, fix the rendering and leave the baselines as they are.
+
 Run the suite from the repository root:
 
 ```sh
