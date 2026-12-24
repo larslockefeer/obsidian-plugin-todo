@@ -56,22 +56,15 @@ test('does not treat vault-root files as daily notes when the plugin is disabled
 });
 
 test.each([
-  ['Notes', 'Notes/2024/01/2024-01-02.md', '2024-01-02'],
-  ['', '2024/01/2024-01-02.md', '2024-01-02'],
-  ['Notes', 'Notes Backup/2024/01/2024-01-02.md', undefined],
-  ['Notes', 'Notes/2024/02/2024-01-02.md', undefined],
-  ['Notes', 'Notes/Archive/2024/01/2024-01-02.md', undefined],
-])('validates the full nested path %s %s', (folder, path, expected) => {
-  mockDailyNoteSettings.mockReturnValue({ folder, format: 'YYYY/MM/YYYY-MM-DD' });
-
-  expect(extractDueDateFromDailyNotesFile(path)?.toISODate()).toBe(expected);
-});
-
-test.each([
-  ['Notes/2024/02/29.md', '2024-02-29'],
-  ['Notes/2025/02/29.md', undefined],
-])('validates a date split across folders and filename in %s', (path, expected) => {
-  mockDailyNoteSettings.mockReturnValue({ folder: 'Notes', format: 'YYYY/MM/DD' });
+  ['Notes/2024/01/2024-01-02.md', 'Notes', 'YYYY/MM/YYYY-MM-DD', '2024-01-02'],
+  ['2024/01/2024-01-02.md', '', 'YYYY/MM/YYYY-MM-DD', '2024-01-02'],
+  ['Notes Backup/2024/01/2024-01-02.md', 'Notes', 'YYYY/MM/YYYY-MM-DD', undefined],
+  ['Notes/2024/02/2024-01-02.md', 'Notes', 'YYYY/MM/YYYY-MM-DD', undefined],
+  ['Notes/Archive/2024/01/2024-01-02.md', 'Notes', 'YYYY/MM/YYYY-MM-DD', undefined],
+  ['Notes/2024/02/29.md', 'Notes', 'YYYY/MM/DD', '2024-02-29'],
+  ['Notes/2025/02/29.md', 'Notes', 'YYYY/MM/DD', undefined],
+])('validates the nested path %s with folder "%s" and format %s', (path, folder, format, expected) => {
+  mockDailyNoteSettings.mockReturnValue({ folder, format });
 
   expect(extractDueDateFromDailyNotesFile(path)?.toISODate()).toBe(expected);
 });
