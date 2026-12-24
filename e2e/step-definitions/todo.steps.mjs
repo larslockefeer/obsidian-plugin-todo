@@ -150,7 +150,7 @@ Then('I should see {string}', async (description) => {
 });
 
 Then('I should not see {string}', async (description) => {
-  await browser.waitUntil(async () => !(await findTask(description)), {
+  await browser.waitUntil(async () => !(await taskTexts()).some((text) => text.includes(description)), {
     timeout: 10000,
     timeoutMsg: `Expected "${description}" not to appear in the selected TODO list`,
   });
@@ -231,10 +231,9 @@ async function findTask(description) {
 }
 
 async function taskTexts() {
-  const rows = await browser.$$('.todo-item-view-item');
-  const texts = [];
-  for (const row of rows) texts.push(await row.getText());
-  return texts;
+  return browser.execute(() =>
+    Array.from(document.querySelectorAll('.todo-item-view-item'), (row) => row.innerText),
+  );
 }
 
 async function updatePluginSettings(changes) {
