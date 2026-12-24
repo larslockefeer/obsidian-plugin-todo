@@ -36,7 +36,7 @@ Given('the README task examples are loaded', async () => {
       '- [x] Return library books',
     ].join('\n'));
     const home = app.vault.getAbstractFileByPath('Projects/Home improvements.md');
-    await app.vault.modify(home, '# Home improvements\n\n- [ ] Fix broken window #2026-12-20');
+    await app.vault.modify(home, '- [ ] Fix broken window #2026-12-20');
     const daily = app.vault.getAbstractFileByPath('Daily Notes/2022-02-11.md');
     await app.fileManager.renameFile(daily, 'Daily Notes/2026-12-25.md');
     await app.vault.modify(daily, [
@@ -46,6 +46,9 @@ Given('the README task examples are loaded', async () => {
     ].join('\n'));
     const leaf = app.workspace.getLeaf(false);
     await leaf.openFile(todo, { state: { mode: 'preview' } });
+    app.workspace.setActiveLeaf(leaf);
+    const sourceLeaf = app.workspace.getLeaf('split', 'vertical');
+    await sourceLeaf.openFile(home, { state: { mode: 'preview' } });
     app.workspace.leftSplit.expand();
     const explorer = app.workspace.getLeavesOfType('file-explorer')[0];
     if (explorer) await app.workspace.revealLeaf(explorer);
