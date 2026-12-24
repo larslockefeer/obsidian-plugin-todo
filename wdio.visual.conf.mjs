@@ -5,7 +5,7 @@ const themes = await prepareVisualThemes();
 
 export const config = {
   ...e2eConfig,
-  specs: ['./e2e/features/theme-appearance.feature'],
+  specs: ['./e2e/features/theme-appearance.feature', './e2e/features/settings-appearance.feature'],
   exclude: [],
   capabilities: e2eConfig.capabilities.map((capability) => ({
     ...capability,

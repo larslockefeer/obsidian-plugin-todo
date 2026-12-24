@@ -39,16 +39,18 @@ installer are pinned independently of the functional E2E suite). It captures the
 TODO panel in default light, default dark, a synthetic custom dark palette
 with a teal accent, and six community themes (Minimal, Wasp, Blue Topaz, Things,
 Border and Catppuccin), each in light and dark mode. All 15 variants cover the
-four lists, loading and empty states, for a total of 90 snapshots. The community
+four lists, loading and empty states, for 90 task-pane snapshots. Four more
+snapshots cover the Vault Todos settings in default light and dark mode, before
+and after selecting an included folder and an excluded note. The community
 theme CSS and manifests are fetched from pinned upstream commits listed in
 `e2e/visual-themes.mjs`, cached locally, and installed by the Obsidian test runner.
 The suite also checks that every date badge meets a 4.5:1 text contrast ratio.
 
 The approved PNG baselines are tracked in `e2e/snapshots/`. On each run, the
 suite compares the current screenshots with those baselines using pixelmatch,
-ignoring antialiasing and tolerating up to 0.1% differing pixels. The single
-leftmost pixel column is masked during comparison because it is Obsidian’s
-workspace divider and its focus color varies between runs. Current
+ignoring antialiasing and tolerating up to 0.1% differing pixels. For task-pane snapshots,
+the leftmost pixel column is masked because the Obsidian workspace divider’s
+focus color varies between runs. Current
 screenshots and any pixel diffs are written to `e2e-artifacts/visual/` and
 uploaded by CI. A missing baseline, dimension mismatch, contrast failure or
 pixel difference over the tolerance fails the test.

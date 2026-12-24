@@ -82,18 +82,7 @@ Then('the {string} view should match its visual snapshot', async (state) => {
   const name = `${theme}-${state}.png`;
   const view = await browser.$('.todo-item-view-container');
   await view.waitForDisplayed();
-  await browser.execute(async () => {
-    await document.fonts.ready;
-    await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
-  });
-  await mkdir(artifactDir, { recursive: true });
-  const actualPath = new URL(name, artifactDir);
-  const diffPath = new URL(name.replace('.png', '-diff.png'), artifactDir);
-  const reviewBaseline = new URL(name.replace('.png', '-baseline.png'), artifactDir);
-  await rm(diffPath, { force: true });
-  await rm(reviewBaseline, { force: true });
-  await (await view.$('..')).saveScreenshot(fileURLToPath(actualPath));
-  const actual = PNG.sync.read(await readFile(actualPath));
+  const snapshot = await captureSnapshot(await view.$('..'), name);
   const iconOffsets = await browser.execute(() =>
     [...document.querySelectorAll('.todo-item-view-item')].map((row) => {
       const rowBounds = row.getBoundingClientRect();
@@ -136,6 +125,69 @@ Then('the {string} view should match its visual snapshot', async (state) => {
     });
     await expect(iconColors).toEqual(['rgb(96, 214, 198)', 'rgb(168, 189, 202)']);
   }
+  await compareSnapshot(snapshot, { maskDivider: true });
+});
+
+Then('the {string} settings pane should match its {string} visual snapshot', async (state, mode) => {
+  // The desktop settings window opens too short to show all groups in one image.
+  await browser.sendCommand('Emulation.setDeviceMetricsOverride', {
+    width: 1024,
+    height: 920,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  try {
+    await browser.execute((mode) => {
+      document.body.classList.toggle('theme-light', mode === 'light');
+      document.body.classList.toggle('theme-dark', mode === 'dark');
+      const settings = document.querySelector('input[aria-label="Include files or folders"]')
+        .closest('.setting-group').parentElement;
+      settings.classList.add('todo-visual-settings');
+      if (!document.getElementById('todo-visual-settings-style')) {
+        const style = document.createElement('style');
+        style.id = 'todo-visual-settings-style';
+        style.textContent = `
+          .todo-visual-settings {
+            --font-interface: "DejaVu Sans", sans-serif;
+            --font-text: "DejaVu Sans", sans-serif;
+          }
+        `;
+        document.head.append(style);
+      }
+      document.activeElement?.blur();
+    }, mode);
+
+    await browser.waitUntil(() =>
+      browser.execute(() => {
+        const settings = document.querySelector('.todo-visual-settings');
+        return settings.scrollHeight <= settings.clientHeight;
+      }),
+      { timeoutMsg: 'The settings groups must fit in the snapshot' },
+    );
+    const snapshot = await captureSnapshot(await browser.$('.todo-visual-settings'), `settings-${mode}-${state}.png`);
+    await compareSnapshot(snapshot);
+  } finally {
+    await browser.sendCommand('Emulation.clearDeviceMetricsOverride', {});
+  }
+});
+
+async function captureSnapshot(element, name) {
+  await browser.execute(async () => {
+    await document.fonts.ready;
+    await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
+  });
+  await mkdir(artifactDir, { recursive: true });
+  const actualPath = new URL(name, artifactDir);
+  const diffPath = new URL(name.replace('.png', '-diff.png'), artifactDir);
+  const reviewBaseline = new URL(name.replace('.png', '-baseline.png'), artifactDir);
+  await rm(diffPath, { force: true });
+  await rm(reviewBaseline, { force: true });
+  await element.saveScreenshot(fileURLToPath(actualPath));
+  const actual = PNG.sync.read(await readFile(actualPath));
+  return { name, actual, diffPath, reviewBaseline };
+}
+
+async function compareSnapshot({ name, actual, diffPath, reviewBaseline }, { maskDivider = false } = {}) {
   const baseline = new URL(name, baselineDir);
   if (update) {
     await mkdir(baselineDir, { recursive: true });
@@ -164,4 +216,4 @@ Then('the {string} view should match its visual snapshot', async (state) => {
     await writeFile(reviewBaseline, baselineImage);
   }
   await expect(changedFraction).toBeLessThanOrEqual(0.001);
-});
+}
