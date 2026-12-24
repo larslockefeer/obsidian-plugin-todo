@@ -4,6 +4,8 @@ import {
   getDateFromPath,
 } from 'obsidian-daily-notes-interface';
 import { DateTime } from 'luxon';
+import { moment } from 'obsidian';
+import type Moment from 'moment';
 
 export const extractDueDateFromDailyNotesFile = (filePath: string): DateTime | undefined => {
   const dailyNotesSettings = getDailyNoteSettings();
@@ -18,6 +20,17 @@ export const extractDueDateFromDailyNotesFile = (filePath: string): DateTime | u
 
   if (normalizedFolder.length === 0 && !appHasDailyNotesPluginLoaded()) {
     return undefined;
+  }
+
+  const format = dailyNotesSettings.format;
+  if (format?.includes('/')) {
+    const folderPrefix = normalizedFolder ? normalizedFolder + '/' : '';
+    if (!normalizedFilePath.startsWith(folderPrefix)) return undefined;
+
+    const relativePath = normalizedFilePath.slice(folderPrefix.length).replace(/\.md$/i, '');
+    const date = (moment as unknown as typeof Moment)(relativePath, format, true);
+    // Match Obsidian's generated path, including any repeated date fields.
+    return date.isValid() && date.format(format) === relativePath ? DateTime.fromISO(date.toISOString()) : undefined;
   }
 
   if (parentFolder !== normalizedFolder) {

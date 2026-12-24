@@ -1,3 +1,7 @@
+import type Moment from 'moment';
+
+jest.mock('obsidian', () => ({ moment: jest.requireActual<typeof Moment>('moment') }), { virtual: true });
+
 jest.mock('obsidian-daily-notes-interface', () => ({
   appHasDailyNotesPluginLoaded: jest.fn(),
   getDailyNoteSettings: jest.fn(),
@@ -49,4 +53,18 @@ test('does not treat vault-root files as daily notes when the plugin is disabled
 
   expect(extractDueDateFromDailyNotesFile('2024-01-02.md')).toBeUndefined();
   expect(mockGetDateFromPath).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['Notes/2024/01/2024-01-02.md', 'Notes', 'YYYY/MM/YYYY-MM-DD', '2024-01-02'],
+  ['2024/01/2024-01-02.md', '', 'YYYY/MM/YYYY-MM-DD', '2024-01-02'],
+  ['Notes Backup/2024/01/2024-01-02.md', 'Notes', 'YYYY/MM/YYYY-MM-DD', undefined],
+  ['Notes/2024/02/2024-01-02.md', 'Notes', 'YYYY/MM/YYYY-MM-DD', undefined],
+  ['Notes/Archive/2024/01/2024-01-02.md', 'Notes', 'YYYY/MM/YYYY-MM-DD', undefined],
+  ['Notes/2024/02/29.md', 'Notes', 'YYYY/MM/DD', '2024-02-29'],
+  ['Notes/2025/02/29.md', 'Notes', 'YYYY/MM/DD', undefined],
+])('validates the nested path %s with folder "%s" and format %s', (path, folder, format, expected) => {
+  mockDailyNoteSettings.mockReturnValue({ folder, format });
+
+  expect(extractDueDateFromDailyNotesFile(path)?.toISODate()).toBe(expected);
 });

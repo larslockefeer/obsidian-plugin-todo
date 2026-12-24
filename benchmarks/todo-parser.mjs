@@ -36,7 +36,16 @@ async function loadParser(sourceRoot, outputFile) {
           path: 'daily-notes',
           namespace: 'benchmark',
         }));
-        builder.onLoad({ filter: /.*/, namespace: 'benchmark' }, () => ({
+        builder.onResolve({ filter: /^obsidian$/ }, () => ({
+          path: 'obsidian',
+          namespace: 'benchmark',
+        }));
+        builder.onLoad({ filter: /^obsidian$/, namespace: 'benchmark' }, () => ({
+          contents: 'export { default as moment } from "moment";',
+          resolveDir: root,
+          loader: 'js',
+        }));
+        builder.onLoad({ filter: /^daily-notes$/, namespace: 'benchmark' }, () => ({
           contents: 'export const getDailyNoteSettings = () => undefined; export const getDateFromPath = () => null; export const appHasDailyNotesPluginLoaded = () => false;',
           loader: 'js',
         }));
