@@ -80,6 +80,12 @@ By default, add a date as a tag in `#yyyy-MM-dd` format (for example `#2027-01-0
 
 Markdown checkboxes in unordered lists (`-`, `*`, `+`) and ordered lists (such as `1.`) are supported, including nested lists and blockquotes. Completed tasks (`[x]` or `[X]`) are hidden from the lists. Tasks inside fenced code blocks and Obsidian comments are ignored.
 
+### Choose which notes contribute tasks
+
+Open **Settings → Vault Todos → Task sources**. Start typing a vault path and select a note or folder from the suggestions. Add a templates or archive folder under **Exclude files or folders** to skip it, or add your task note under **Include files or folders** to limit the lists to that note. Folder selections also cover subfolders.
+
+With no includes, Vault Todos collects tasks from the whole vault. Exclusions take precedence. Select the **×** next to a path to remove its rule. Rules match the paths shown in settings, so update a rule if you move or rename the note or folder it targets.
+
 ### Daily Notes
 
 When you use Obsidian's Daily Notes core plugin, an undated task in a daily note inherits the date of that note. An explicit date tag overrides the daily note date, and `#someday` takes precedence over both.

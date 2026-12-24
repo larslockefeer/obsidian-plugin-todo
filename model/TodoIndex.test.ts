@@ -460,3 +460,55 @@ test('settings loaded before startup apply to the first scan without creating an
   expect(vault.cachedRead).toHaveBeenCalledTimes(1);
   expect(index.getTodos()[0].actionDate?.toISODate()).toBe('2026-10-23');
 });
+
+test('filters initial and live reads by exact paths and folder descendants, with exclusions winning', async () => {
+  const project = file('Projects/Active/plan.md');
+  const template = file('Projects/Templates/template.md');
+  const similarlyNamed = file('Projects-old/plan.md');
+  const kanban = file('Projects/Kanban.md');
+  const standalone = file('Tasks.md');
+  const { index, vault, emit } = setup([project, template, similarlyNamed, kanban, standalone]);
+
+  index.setSettings({
+    ...DEFAULT_SETTINGS,
+    includedPaths: ['Projects', 'Tasks.md'],
+    excludedPaths: ['Projects/Templates', 'Projects/Kanban.md'],
+  });
+  await index.initialize();
+
+  expect(vault.cachedRead.mock.calls.map(([entry]) => entry.path)).toEqual([project.path, standalone.path]);
+  expect(descriptions(index.getTodos())).toEqual([project.path, standalone.path]);
+
+  emit('modify', template);
+  emit('create', similarlyNamed);
+  expect(vault.cachedRead).toHaveBeenCalledTimes(2);
+
+  const oldPath = project.path;
+  project.path = 'Projects-old/Active/plan.md';
+  emit('rename', { path: 'Projects-old/Active' } as TAbstractFile, 'Projects/Active');
+  expect(descriptions(index.getTodos())).toEqual([standalone.path]);
+  expect(vault.cachedRead).toHaveBeenCalledTimes(2);
+
+  project.path = oldPath;
+  emit('rename', { path: 'Projects/Active' } as TAbstractFile, 'Projects-old/Active');
+  await flushPromises();
+  expect(descriptions(index.getTodos())).toEqual([project.path, standalone.path]);
+});
+
+test('changing path rules invalidates in-flight reads and removing a rule restores tasks', async () => {
+  const note = file('Tasks.md');
+  const { index, vault } = setup([note]);
+  const pending = deferred<string>();
+  vault.cachedRead.mockImplementationOnce(() => pending.promise);
+  const oldScan = index.initialize();
+
+  index.setSettings({ ...DEFAULT_SETTINGS, excludedPaths: [note.path] });
+  pending.resolve('- [ ] stale result');
+  await oldScan;
+  expect(vault.cachedRead).toHaveBeenCalledTimes(1);
+  expect(index.getTodos()).toEqual([]);
+
+  index.setSettings(DEFAULT_SETTINGS);
+  await flushPromises();
+  expect(descriptions(index.getTodos())).toEqual([note.path]);
+});

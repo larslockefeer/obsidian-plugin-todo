@@ -39,6 +39,21 @@ jobs:
         run: yarn benchmark:parser "$BENCHMARK_BASE"
       - name: Lint
         run: yarn lint-on-ci
+      - name: Restore pinned visual themes
+        id: visual_themes
+        uses: actions/cache/restore@v4
+        with:
+          path: .obsidian-cache/visual-themes
+          key: visual-themes-${{ hashFiles('e2e/visual-themes.mjs') }}
+      - name: Download pinned visual themes
+        if: steps.visual_themes.outputs.cache-hit != 'true'
+        run: node --input-type=module -e 'import { prepareVisualThemes } from "./e2e/visual-themes.mjs"; await prepareVisualThemes();'
+      - name: Save pinned visual themes
+        if: steps.visual_themes.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .obsidian-cache/visual-themes
+          key: ${{ steps.visual_themes.outputs.cache-primary-key }}
       - name: Install virtual display
         run: sudo apt-get update && sudo apt-get install --yes xvfb herbstluftwm x11-utils x11-xserver-utils fonts-dejavu-core
       - name: Run Obsidian end-to-end tests
