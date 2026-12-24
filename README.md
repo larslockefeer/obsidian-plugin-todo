@@ -1,6 +1,13 @@
 # Vault Todos
 
-Vault Todos collects unfinished Markdown tasks from across your Obsidian vault and organises them into four lists: Today, Scheduled, Inbox, and Someday/Maybe. Keep tasks in your existing notes and review them in one sidebar on desktop or mobile.
+Vault Todos collects unfinished Markdown tasks from across your Obsidian vault and organises them into four lists.
+
+1. Today
+2. Scheduled
+3. Inbox
+4. Someday/Maybe
+
+Keep tasks in your existing notes and review them in one sidebar on desktop or mobile.
 
 ## Features
 
@@ -81,8 +88,6 @@ When you use Obsidian's Daily Notes core plugin, an undated task in a daily note
 
 Click the checkbox in the Todo view to mark a task complete in its original note and remove it from the list. Use the open-file icon beside a task to open its source note and edit its description or due date. To restore a completed task, uncheck it in the original note.
 
-During the initial vault scan, the view displays a loading indicator. Once indexing finishes, the plugin shows the outstanding tasks or an empty-state message for the selected list.
-
 ## Settings
 
 Open **Settings → Vault Todos** to customise the plugin.
@@ -119,8 +124,8 @@ Vault Todos adapts to your selected Obsidian theme, including its fonts, text an
 
 ## Feedback and development
 
-Report bugs or suggest improvements in [GitHub Issues](https://github.com/larslockefeer/obsidian-plugin-todo/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for instructions on testing prereleases using BRAT, and [the end-to-end testing guide](e2e/README.md) for development and visual testing.
+Report bugs or suggest improvements in [GitHub Issues](https://github.com/larslockefeer/obsidian-plugin-todo/issues).
 
-If Vault Todos helps you, you can support its development here.
+If Vault Todos helps you, you can support its development by [buying me a coffee](https://www.buymeacoffee.com/larslockefeer).
 
 [<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" width="100">](https://www.buymeacoffee.com/larslockefeer)
