@@ -1,5 +1,14 @@
 import { DateTime } from 'luxon';
-import { App, AbstractInputSuggest, ButtonComponent, Modal, Notice, requireApiVersion, Setting } from 'obsidian';
+import {
+  App,
+  AbstractInputSuggest,
+  ButtonComponent,
+  Modal,
+  Notice,
+  requireApiVersion,
+  setIcon,
+  Setting,
+} from 'obsidian';
 import type TodoPlugin from 'main';
 import { DEFAULT_SETTINGS } from '../model/TodoPluginSettings';
 import { DateParser } from '../util/DateParser';
@@ -51,19 +60,31 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
   };
 
   const prefix = addField('Before date', dateTagFormat.slice(0, marker));
-  const pattern = addField('Date pattern', dateFormat);
+  const patternField = fields.createDiv({ cls: 'vault-todos-date-pattern' });
+  const patternLabel = patternField.createEl('label', {
+    text: 'Date pattern',
+    attr: { for: 'vault-todos-date-pattern' },
+  });
+  const patternControls = patternField.createDiv({ cls: 'vault-todos-date-pattern-controls' });
+  const pattern = patternControls.createEl('input', {
+    type: 'text',
+    value: dateFormat,
+    attr: { id: patternLabel.htmlFor, autocomplete: 'off', spellcheck: 'false' },
+  });
+  const edit = patternControls.createEl('button', {
+    cls: 'clickable-icon',
+    attr: { type: 'button', 'aria-label': 'Edit date pattern', title: 'Edit date pattern', 'aria-haspopup': 'dialog' },
+  });
+  setIcon(edit, 'pencil');
   const suffix = addField('After date', dateTagFormat.slice(marker + DateParser.DateToken.length));
 
   const footer = setting.controlEl.createDiv({ cls: 'vault-todos-date-footer' });
   const result = footer.createEl('output', { attr: { 'aria-live': 'polite' } });
-  const actions = footer.createDiv({ cls: 'vault-todos-date-actions' });
-  new ButtonComponent(actions).setButtonText('Date tokens').onClick(() => openTokenHelp(app));
-  const save = new ButtonComponent(actions).setButtonText('Save');
+  const save = new ButtonComponent(footer).setButtonText('Save');
   let saving = false;
   let savedFormat = { dateFormat, dateTagFormat };
 
-  const validate = () => {
-    const dateFormat = pattern.value;
+  const validate = (dateFormat: string) => {
     const dateTagFormat = prefix.value + DateParser.DateToken + suffix.value;
     if (prefix.value.includes(DateParser.DateToken)) return undefined;
 
@@ -79,13 +100,9 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
     }
   };
 
-  const refresh = () => {
-    const next = validate();
-    save.buttonEl.disabled =
-      saving ||
-      !next ||
-      (next.dateFormat === savedFormat.dateFormat && next.dateTagFormat === savedFormat.dateTagFormat);
-    pattern.setAttribute('aria-invalid', String(!next));
+  const renderPreview = (input: HTMLInputElement, result: HTMLOutputElement) => {
+    const next = validate(input.value);
+    input.setAttribute('aria-invalid', String(!next));
     result.empty();
     if (!next) {
       result.setText(
@@ -93,19 +110,28 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
           ? 'Remove %date% from the text before the date.'
           : 'Enter a pattern with a year, month and day, or an equivalent full date.',
       );
-      return;
+      return undefined;
     }
     result.appendText('Example ');
     const example = result.createEl('code');
     example.appendText(prefix.value);
     example.createSpan({ cls: 'vault-todos-date-example', text: next.formatted });
     example.appendText(suffix.value);
+    return next;
   };
 
-  for (const field of [prefix, pattern, suffix]) field.addEventListener('input', refresh);
-  save.onClick(async () => {
-    const next = validate();
-    if (!next || saving) return;
+  const refresh = () => {
+    const next = renderPreview(pattern, result);
+    save.buttonEl.disabled =
+      saving ||
+      !next ||
+      (next.dateFormat === savedFormat.dateFormat && next.dateTagFormat === savedFormat.dateTagFormat);
+    edit.disabled = saving;
+  };
+
+  const saveFormat = async (value: string): Promise<boolean> => {
+    const next = validate(value);
+    if (!next || saving) return false;
     saving = true;
     refresh();
     try {
@@ -115,23 +141,65 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
         dateTagFormat: next.dateTagFormat,
       });
       savedFormat = next;
+      pattern.value = next.dateFormat;
+      return true;
     } catch (error) {
       console.error('[obsidian-plugin-todo] Failed to save due date format', error);
       new Notice('Could not save your due date format.');
+      return false;
     } finally {
       saving = false;
       refresh();
     }
-  });
+  };
 
-  addTokenSuggestions(app, pattern);
+  for (const field of [prefix, pattern, suffix]) field.addEventListener('input', refresh);
+  save.onClick(async () => {
+    await saveFormat(pattern.value);
+  });
+  edit.addEventListener('click', () => {
+    openDatePatternEditor(app, pattern.value, (input, output) => !!renderPreview(input, output), saveFormat);
+  });
+  addTokenSuggestions(app, pattern, 'vault-todos-date-tokens');
   refresh();
 }
 
-function openTokenHelp(app: App): void {
+function openDatePatternEditor(
+  app: App,
+  value: string,
+  renderPreview: (input: HTMLInputElement, result: HTMLOutputElement) => boolean,
+  saveFormat: (value: string) => Promise<boolean>,
+): void {
   const exampleDate = DateTime.local();
   const modal = new Modal(app);
-  modal.titleEl.setText('Date format tokens');
+  modal.titleEl.setText('Edit date pattern');
+  const label = modal.contentEl.createEl('label', { cls: 'vault-todos-date-modal-pattern' });
+  label.createSpan({ text: 'Date pattern' });
+  const input = label.createEl('input', { type: 'text', value, attr: { autocomplete: 'off', spellcheck: 'false' } });
+  const footer = modal.contentEl.createDiv({ cls: 'vault-todos-date-footer' });
+  const output = footer.createEl('output', { attr: { 'aria-live': 'polite' } });
+  const save = new ButtonComponent(footer).setButtonText('Save').setCta();
+  let saving = false;
+  const refresh = () => {
+    const valid = renderPreview(input, output);
+    save.buttonEl.disabled = saving || !valid;
+  };
+  input.addEventListener('input', refresh);
+  save.onClick(async () => {
+    if (saving) return;
+    saving = true;
+    input.readOnly = true;
+    refresh();
+    try {
+      if (await saveFormat(input.value)) modal.close();
+    } finally {
+      saving = false;
+      input.readOnly = false;
+      refresh();
+    }
+  });
+  addTokenSuggestions(app, input, 'vault-todos-modal-date-tokens');
+  refresh();
   modal.contentEl.createEl('p', {
     text:
       'Date tokens are case-sensitive. Combine them to specify a complete date. Add separators like - or / between tokens.',
@@ -156,9 +224,10 @@ function openTokenHelp(app: App): void {
   }
 
   modal.open();
+  input.focus();
 }
 
-function addTokenSuggestions(app: App, input: HTMLInputElement): void {
+function addTokenSuggestions(app: App, input: HTMLInputElement, datalistId: string): void {
   const tokenAtCursor = () => {
     const cursor = input.selectionStart ?? input.value.length;
     const before = input.value.slice(0, cursor);
@@ -192,7 +261,7 @@ function addTokenSuggestions(app: App, input: HTMLInputElement): void {
     return;
   }
 
-  const options = input.parentElement.createEl('datalist', { attr: { id: 'vault-todos-date-tokens' } });
+  const options = input.parentElement.createEl('datalist', { attr: { id: datalistId } });
   input.setAttribute('list', options.id);
   input.addEventListener('input', () => {
     const { before, typed, after } = tokenAtCursor();

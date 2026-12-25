@@ -174,7 +174,7 @@ Then('the {string} settings pane should match its {string} visual snapshot', asy
 Then('the date token reference should match its {string} visual snapshot', async (mode) => {
   await browser.sendCommand('Emulation.setDeviceMetricsOverride', {
     width: 1024,
-    height: 1200,
+    height: 1360,
     deviceScaleFactor: 1,
     mobile: false,
   });

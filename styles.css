@@ -227,11 +227,27 @@ div.todo-item-view-toolbar-item.active svg {
   color: var(--text-accent);
 }
 
-.vault-todos-date-actions {
+.vault-todos-date-pattern,
+.vault-todos-date-modal-pattern {
+  display: grid;
+  gap: var(--size-4-1);
+  text-align: start;
+  font-size: var(--font-ui-small);
+}
+
+.vault-todos-date-pattern-controls {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--size-4-2);
+  align-items: center;
+  gap: var(--size-4-1);
+}
+
+.vault-todos-date-modal-pattern input {
+  width: 100%;
+  font-family: var(--font-monospace);
+}
+
+.modal:has(.vault-todos-date-modal-pattern) .vault-todos-date-footer {
+  margin-block-start: var(--size-4-2);
 }
 
 .vault-todos-date-token-table {

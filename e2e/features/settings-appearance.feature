@@ -10,7 +10,7 @@ Feature: Vault Todos settings appearance
     When I select "Projects" in "Include files or folders" with the keyboard
     And I select "Projects/Templates/Checklist.md" in "Exclude files or folders" with the keyboard
     Then the "configured" settings pane should match its "<mode>" visual snapshot
-    When I open the date token reference
+    When I open the date pattern editor
     Then the date token reference should match its "<mode>" visual snapshot
 
     Examples:

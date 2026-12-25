@@ -16,7 +16,15 @@ Feature: Configure the due date format
     And I open Vault Todos settings
     Then the due date example should be "[due 24/12/2026]"
 
-  Scenario: Look up a date token from the settings pane
+  Scenario: Edit the date pattern from the token reference
     When I open Vault Todos settings
-    And I open the date token reference
+    And I open the date pattern editor
     Then the reference should show "MM" as "Two-digit month" with example "12"
+    When I enter "dd/MM/yyyy" in the date pattern editor
+    Then the date pattern editor should preview "#24/12/2026"
+    When I save the date pattern from the editor
+    Then the date pattern field should be "dd/MM/yyyy"
+    And the due date example should be "#24/12/2026"
+    When I close Vault Todos settings
+    And I open Vault Todos settings
+    Then the date pattern field should be "dd/MM/yyyy"

@@ -358,7 +358,7 @@ When('I rename the vault folder {string} to {string}', async (oldPath, newPath) 
 });
 
 When('I enter the date pattern {string}', async (pattern) => {
-  await browser.$('//label[span="Date pattern"]/input').setValue(pattern);
+  await browser.$('#vault-todos-date-pattern').setValue(pattern);
 });
 
 When('I complete the date token {string}', async (token) => {
@@ -371,15 +371,15 @@ Then('the due date example should be {string}', async (example) => {
 });
 
 Then('the due date format cannot be saved', async () => {
-  await expect(browser.$('//div[contains(@class, "vault-todos-date-actions")]/button[normalize-space(.)="Save"]')).not.toBeEnabled();
+  await expect(browser.$('.vault-todos-date-setting .vault-todos-date-footer button')).not.toBeEnabled();
 });
 
 When('I save the due date format', async () => {
-  await browser.$('//div[contains(@class, "vault-todos-date-actions")]/button[normalize-space(.)="Save"]').click();
+  await browser.$('.vault-todos-date-setting .vault-todos-date-footer button').click();
 });
 
-When('I open the date token reference', async () => {
-  await browser.$('//button[normalize-space(.)="Date tokens"]').click();
+When('I open the date pattern editor', async () => {
+  await browser.$('button[aria-label="Edit date pattern"]').click();
   await browser.waitUntil(async () => {
     for (const handle of await browser.getWindowHandles()) {
       await browser.switchToWindow(handle);
@@ -393,6 +393,29 @@ Then('the reference should show {string} as {string} with example {string}', asy
   const row = browser.$(`//table[contains(@class, "vault-todos-date-token-table")]//tr[td/code="${token}"]`);
   await expect(row.$('td:nth-child(2)')).toHaveText(meaning);
   await expect(row.$('td:nth-child(3)')).toHaveText(example);
-  await browser.keys('Escape');
-  await expect(row).not.toBeDisplayed();
+});
+
+When('I enter {string} in the date pattern editor', async (pattern) => {
+  await browser.$('.vault-todos-date-modal-pattern input').setValue(pattern);
+});
+
+Then('the date pattern editor should preview {string}', async (example) => {
+  await expect(browser.$('.modal:has(.vault-todos-date-modal-pattern) output code')).toHaveText(example);
+});
+
+When('I save the date pattern from the editor', async () => {
+  const modal = browser.$('.modal:has(.vault-todos-date-modal-pattern)');
+  await modal.$('button.mod-cta').click();
+  await expect(modal).not.toBeDisplayed();
+  await browser.waitUntil(async () => {
+    for (const handle of await browser.getWindowHandles()) {
+      await browser.switchToWindow(handle);
+      if (await browser.$('#vault-todos-date-pattern').isDisplayed()) return true;
+    }
+    return false;
+  });
+});
+
+Then('the date pattern field should be {string}', async (pattern) => {
+  await expect(browser.$('#vault-todos-date-pattern')).toHaveValue(pattern);
 });
