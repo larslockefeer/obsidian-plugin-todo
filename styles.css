@@ -279,3 +279,7 @@ div.todo-item-view-toolbar-item.active svg {
   text-align: start;
   font-weight: var(--font-semibold);
 }
+
+.vault-todos-date-token-table th {
+  color: var(--text-muted);
+}
