@@ -343,3 +343,24 @@ When('I rename the vault folder {string} to {string}', async (oldPath, newPath) 
     await app.vault.rename(app.vault.getAbstractFileByPath(oldPath), newPath);
   }, oldPath, newPath);
 });
+
+When('I enter the date pattern {string}', async (pattern) => {
+  await browser.$('//label[span="Date pattern"]/input').setValue(pattern);
+});
+
+When('I complete the date token {string}', async (token) => {
+  await expect(browser.$(`//*[contains(@class, "suggestion-item")]/code[text()="${token}"]`)).toBeDisplayed();
+  await browser.keys('Enter');
+});
+
+Then('the due date example should be {string}', async (example) => {
+  await expect(browser.$('.vault-todos-date-footer output code')).toHaveText(example);
+});
+
+Then('the due date format cannot be saved', async () => {
+  await expect(browser.$('.vault-todos-date-footer button')).not.toBeEnabled();
+});
+
+When('I save the due date format', async () => {
+  await browser.$('.vault-todos-date-footer button').click();
+});

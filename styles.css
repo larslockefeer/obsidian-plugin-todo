@@ -179,3 +179,50 @@ div.todo-item-view-toolbar-item.active svg {
   margin-block-start: var(--size-4-2);
   overflow-wrap: anywhere;
 }
+
+.vault-todos-date-setting {
+  align-items: stretch;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.vault-todos-date-setting .setting-item-control {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.vault-todos-date-fields {
+  display: grid;
+  gap: var(--size-4-2);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.vault-todos-date-fields label {
+  display: grid;
+  text-align: start;
+  gap: var(--size-4-1);
+  font-size: var(--font-ui-small);
+}
+
+.vault-todos-date-fields input {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-monospace);
+}
+
+.vault-todos-date-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+
+.vault-todos-date-footer code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vault-todos-date-example {
+  color: var(--text-accent);
+}

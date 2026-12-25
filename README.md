@@ -100,11 +100,10 @@ Open **Settings → Vault Todos** to customise the plugin.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| Date tag format | `#%date%` | How a due date is written in a task. Include the `%date%` placeholder. For example, `due:%date%` recognises `due:2027-01-08` with the default date format. |
-| Date format | `yyyy-MM-dd` | The format used to recognise and display task dates. Uses [Luxon format tokens](https://moment.github.io/luxon/#/formatting?id=table-of-tokens). |
-| Open files in a new leaf | Enabled | Open source notes in a new tab when a note is already open. Disable to open the source note in the current tab. |
+| Due date format | `#` before `yyyy-MM-dd` | Set the text before and after the date and the [Luxon tokens](https://moment.github.io/luxon/#/formatting?id=table-of-tokens) that make up the date. The editor suggests tokens as you type and shows an example of the complete marker. |
+| Open task notes in a new tab | Enabled | Open source notes in a new tab when a note is already open. Disable to open the source note in the current tab. |
 
-Changing the date format or date tag format also changes how existing tasks are recognised. Update existing date tags to match the new format if needed.
+Changing the due date format also changes how existing tasks are recognised. Update existing date markers to match the new format if needed.
 
 ## Themes
 
