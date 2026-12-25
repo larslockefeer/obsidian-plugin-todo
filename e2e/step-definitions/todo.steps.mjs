@@ -35,7 +35,20 @@ Before(async () => {
 
 After(async () => {
   await closeVaultTodosSettings();
+  await browser.executeObsidian(() => window.restoreSettingsExampleClock?.());
   await finishPausedReindex();
+});
+
+Given('the settings example date is {string}', async (date) => {
+  await browser.executeObsidian((_context, date) => {
+    const originalNow = Date.now;
+    const timestamp = new Date(`${date}T12:00:00`).getTime();
+    Date.now = () => timestamp;
+    window.restoreSettingsExampleClock = () => {
+      Date.now = originalNow;
+      delete window.restoreSettingsExampleClock;
+    };
+  }, date);
 });
 
 Given('all tasks in my vault are complete', async () => {

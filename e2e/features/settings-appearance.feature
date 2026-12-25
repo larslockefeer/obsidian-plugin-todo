@@ -1,4 +1,8 @@
 Feature: Vault Todos settings appearance
+
+  Background:
+    Given the settings example date is "2026-12-24"
+
   Scenario Outline: Settings and date token help match the approved appearance
     Given "Projects/Templates/Checklist.md" contains an inbox task called "Template checklist"
     When I open Vault Todos settings

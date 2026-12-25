@@ -32,8 +32,7 @@ const tokens = [
 
 type Token = typeof tokens[number];
 
-const exampleDate = DateTime.fromISO('2026-04-09');
-const validationDates = [exampleDate, DateTime.fromISO('2031-11-23')];
+const validationDates = [DateTime.fromISO('2026-04-09'), DateTime.fromISO('2031-11-23')];
 
 export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setting): void {
   setting
@@ -74,7 +73,7 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
         const example = prefix.value + date.toFormat(dateFormat) + suffix.value;
         return parser.parseDate(example)?.hasSame(date, 'day') && parser.removeDate(example) === '';
       });
-      if (valid) return { dateFormat, dateTagFormat, formatted: exampleDate.toFormat(dateFormat) };
+      if (valid) return { dateFormat, dateTagFormat, formatted: DateTime.local().toFormat(dateFormat) };
     } catch {
       return undefined;
     }
@@ -130,6 +129,7 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
 }
 
 function openTokenHelp(app: App): void {
+  const exampleDate = DateTime.local();
   const modal = new Modal(app);
   modal.titleEl.setText('Date format tokens');
   modal.contentEl.createEl('p', {
