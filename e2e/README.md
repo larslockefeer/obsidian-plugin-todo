@@ -41,7 +41,8 @@ with a teal accent, and six community themes (Minimal, Wasp, Blue Topaz, Things,
 Border and Catppuccin), each in light and dark mode. All 15 variants cover the
 four lists, loading and empty states, for 90 task-pane snapshots. Four more
 snapshots cover the Vault Todos settings in default light and dark mode, before
-and after selecting an included folder and an excluded note. The community
+and after selecting an included folder and an excluded note. Two more cover
+the date token help modal in default light and dark mode. The community
 theme CSS and manifests are fetched from pinned upstream commits listed in
 `e2e/visual-themes.mjs`, cached locally, and installed by the Obsidian test runner.
 The suite also checks that every date badge meets a 4.5:1 text contrast ratio.
