@@ -260,6 +260,7 @@ div.todo-item-view-toolbar-item.active svg {
   padding: var(--size-4-1) var(--size-4-2);
   border-bottom: 1px solid var(--background-modifier-border);
   text-align: start;
+  vertical-align: top;
 }
 
 .modal.vault-todos-date-modal {
