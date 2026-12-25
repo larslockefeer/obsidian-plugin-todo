@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
-import { App, AbstractInputSuggest, ButtonComponent, Notice, requireApiVersion, Setting } from 'obsidian';
+import { App, AbstractInputSuggest, ButtonComponent, Modal, Notice, requireApiVersion, Setting } from 'obsidian';
 import type TodoPlugin from 'main';
+import { DEFAULT_SETTINGS } from '../model/TodoPluginSettings';
 import { DateParser } from '../util/DateParser';
 
 const tokens = [
@@ -29,20 +30,16 @@ const tokens = [
   ['c', 'ISO day of the week'],
 ] as const;
 
-type Token = (typeof tokens)[number];
+type Token = typeof tokens[number];
 
 const exampleDate = DateTime.fromISO('2026-04-09');
 const validationDates = [exampleDate, DateTime.fromISO('2031-11-23')];
 
 export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setting): void {
-  const description = createFragment();
-  description.appendText('Set how a due date appears in a task. Add any text that goes before or after the date. ');
-  description.createEl('a', {
-    href: 'https://moment.github.io/luxon/#/formatting?id=table-of-tokens',
-    text: 'See supported date tokens.',
-    attr: { target: '_blank', rel: 'noopener noreferrer' },
-  });
-  setting.setName('Due date format').setDesc(description).setClass('vault-todos-date-setting');
+  setting
+    .setName('Due date format')
+    .setDesc('Set how a due date appears in a task. Add any text that goes before or after the date.')
+    .setClass('vault-todos-date-setting');
 
   const { dateFormat, dateTagFormat } = plugin.getSettings();
   const marker = dateTagFormat.indexOf(DateParser.DateToken);
@@ -60,7 +57,9 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
 
   const footer = setting.controlEl.createDiv({ cls: 'vault-todos-date-footer' });
   const result = footer.createEl('output', { attr: { 'aria-live': 'polite' } });
-  const save = new ButtonComponent(footer).setButtonText('Save');
+  const actions = footer.createDiv({ cls: 'vault-todos-date-actions' });
+  new ButtonComponent(actions).setButtonText('Date tokens').onClick(() => openTokenHelp(app));
+  const save = new ButtonComponent(actions).setButtonText('Save');
   let saving = false;
   let savedFormat = { dateFormat, dateTagFormat };
 
@@ -84,7 +83,9 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
   const refresh = () => {
     const next = validate();
     save.buttonEl.disabled =
-      saving || !next || (next.dateFormat === savedFormat.dateFormat && next.dateTagFormat === savedFormat.dateTagFormat);
+      saving ||
+      !next ||
+      (next.dateFormat === savedFormat.dateFormat && next.dateTagFormat === savedFormat.dateTagFormat);
     pattern.setAttribute('aria-invalid', String(!next));
     result.empty();
     if (!next) {
@@ -126,6 +127,35 @@ export function renderDueDateFormat(app: App, plugin: TodoPlugin, setting: Setti
 
   addTokenSuggestions(app, pattern);
   refresh();
+}
+
+function openTokenHelp(app: App): void {
+  const modal = new Modal(app);
+  modal.titleEl.setText('Date format tokens');
+  modal.contentEl.createEl('p', {
+    text:
+      'Date tokens are case-sensitive. Combine them to specify a complete date. Add separators like - or / between tokens.',
+  });
+  const example = modal.contentEl.createEl('p');
+  const defaultPattern = DEFAULT_SETTINGS.dateFormat;
+  example.createEl('code', { text: defaultPattern });
+  example.appendText(' → ');
+  example.createEl('code', { text: exampleDate.toFormat(defaultPattern) });
+
+  const table = modal.contentEl.createEl('table', { cls: 'vault-todos-date-token-table' });
+  const headings = table.createEl('thead').createEl('tr');
+  for (const heading of ['Token', 'Meaning', 'Example'])
+    headings.createEl('th', { text: heading, attr: { scope: 'col' } });
+
+  const rows = table.createEl('tbody');
+  for (const [token, meaning] of tokens) {
+    const row = rows.createEl('tr');
+    row.createEl('td').createEl('code', { text: token });
+    row.createEl('td', { text: meaning });
+    row.createEl('td', { text: exampleDate.toFormat(token) });
+  }
+
+  modal.open();
 }
 
 function addTokenSuggestions(app: App, input: HTMLInputElement): void {

@@ -226,3 +226,22 @@ div.todo-item-view-toolbar-item.active svg {
 .vault-todos-date-example {
   color: var(--text-accent);
 }
+
+.vault-todos-date-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--size-4-2);
+}
+
+.vault-todos-date-token-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vault-todos-date-token-table th,
+.vault-todos-date-token-table td {
+  padding: var(--size-4-1) var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  text-align: start;
+}

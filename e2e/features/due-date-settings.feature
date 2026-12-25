@@ -12,3 +12,8 @@ Feature: Configure the due date format
     And I close Vault Todos settings
     And I open Vault Todos settings
     Then the due date example should be "[due 09/04/2026]"
+
+  Scenario: Look up a date token from the settings pane
+    When I open Vault Todos settings
+    And I open the date token reference
+    Then the reference should show "MM" as "Two-digit month" with example "04"

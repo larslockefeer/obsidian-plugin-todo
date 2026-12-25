@@ -100,7 +100,7 @@ Open **Settings → Vault Todos** to customise the plugin.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| Due date format | `#` before `yyyy-MM-dd` | Set the text before and after the date and the [Luxon tokens](https://moment.github.io/luxon/#/formatting?id=table-of-tokens) that make up the date. The editor suggests tokens as you type and shows an example of the complete marker. |
+| Due date format | `#` before `yyyy-MM-dd` | Set the text before and after the date and the Luxon tokens that make up the date. The editor suggests tokens as you type and shows an example of the complete marker. Select **Date tokens** to see the in-app reference. |
 | Open task notes in a new tab | Enabled | Open source notes in a new tab when a note is already open. Disable to open the source note in the current tab. |
 
 Changing the due date format also changes how existing tasks are recognised. Update existing date markers to match the new format if needed.

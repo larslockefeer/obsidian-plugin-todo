@@ -358,9 +358,28 @@ Then('the due date example should be {string}', async (example) => {
 });
 
 Then('the due date format cannot be saved', async () => {
-  await expect(browser.$('.vault-todos-date-footer button')).not.toBeEnabled();
+  await expect(browser.$('//div[contains(@class, "vault-todos-date-actions")]/button[normalize-space(.)="Save"]')).not.toBeEnabled();
 });
 
 When('I save the due date format', async () => {
-  await browser.$('.vault-todos-date-footer button').click();
+  await browser.$('//div[contains(@class, "vault-todos-date-actions")]/button[normalize-space(.)="Save"]').click();
+});
+
+When('I open the date token reference', async () => {
+  await browser.$('//button[normalize-space(.)="Date tokens"]').click();
+  await browser.waitUntil(async () => {
+    for (const handle of await browser.getWindowHandles()) {
+      await browser.switchToWindow(handle);
+      if (await browser.$('.vault-todos-date-token-table').isDisplayed()) return true;
+    }
+    return false;
+  });
+});
+
+Then('the reference should show {string} as {string} with example {string}', async (token, meaning, example) => {
+  const row = browser.$(`//table[contains(@class, "vault-todos-date-token-table")]//tr[td/code="${token}"]`);
+  await expect(row.$('td:nth-child(2)')).toHaveText(meaning);
+  await expect(row.$('td:nth-child(3)')).toHaveText(example);
+  await browser.keys('Escape');
+  await expect(row).not.toBeDisplayed();
 });
