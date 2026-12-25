@@ -261,3 +261,20 @@ div.todo-item-view-toolbar-item.active svg {
   border-bottom: 1px solid var(--background-modifier-border);
   text-align: start;
 }
+
+.modal.vault-todos-date-modal {
+  width: min(960px, 90vw);
+}
+
+.vault-todos-date-token-reference {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: var(--size-4-4);
+}
+
+.vault-todos-date-token-table caption {
+  padding: var(--size-4-1) var(--size-4-2);
+  text-align: start;
+  font-weight: var(--font-semibold);
+}

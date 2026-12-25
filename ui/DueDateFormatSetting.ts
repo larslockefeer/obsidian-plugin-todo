@@ -13,11 +13,7 @@ import type TodoPlugin from 'main';
 import { DEFAULT_SETTINGS } from '../model/TodoPluginSettings';
 import { DateParser } from '../util/DateParser';
 
-const tokens = [
-  ['D', 'Short localized date'],
-  ['DD', 'Localized date with abbreviated month'],
-  ['DDD', 'Localized date with full month'],
-  ['DDDD', 'Localized date with weekday'],
+const calendarTokens = [
   ['yyyy', 'Four-digit year'],
   ['yy', 'Two-digit year'],
   ['MM', 'Two-digit month'],
@@ -30,6 +26,13 @@ const tokens = [
   ['LLLL', 'Full standalone month name'],
   ['dd', 'Two-digit day'],
   ['d', 'Day of the month'],
+] as const;
+
+const otherTokens = [
+  ['D', 'Short localized date'],
+  ['DD', 'Localized date with abbreviated month'],
+  ['DDD', 'Localized date with full month'],
+  ['DDDD', 'Localized date with weekday'],
   ['ooo', 'Three-digit day of the year'],
   ['o', 'Day of the year'],
   ['kkkk', 'Four-digit ISO week year'],
@@ -38,6 +41,8 @@ const tokens = [
   ['W', 'ISO week number'],
   ['c', 'ISO day of the week'],
 ] as const;
+
+const tokens = [...calendarTokens, ...otherTokens];
 
 type Token = typeof tokens[number];
 
@@ -173,6 +178,7 @@ function openDatePatternEditor(
   const exampleDate = DateTime.local();
   const modal = new Modal(app);
   modal.titleEl.setText('Edit date pattern');
+  modal.modalEl.addClass('vault-todos-date-modal');
   const label = modal.contentEl.createEl('label', { cls: 'vault-todos-date-modal-pattern' });
   label.createSpan({ text: 'Date pattern' });
   const input = label.createEl('input', { type: 'text', value, attr: { autocomplete: 'off', spellcheck: 'false' } });
@@ -210,21 +216,33 @@ function openDatePatternEditor(
   example.appendText(' → ');
   example.createEl('code', { text: exampleDate.toFormat(defaultPattern) });
 
-  const table = modal.contentEl.createEl('table', { cls: 'vault-todos-date-token-table' });
+  const reference = modal.contentEl.createDiv({ cls: 'vault-todos-date-token-reference' });
+  renderTokenTable(reference, 'Calendar date tokens', calendarTokens, exampleDate);
+  renderTokenTable(reference, 'Other date tokens', otherTokens, exampleDate);
+
+  modal.open();
+  input.focus();
+}
+
+function renderTokenTable(
+  container: HTMLElement,
+  title: string,
+  groupTokens: readonly Token[],
+  exampleDate: DateTime,
+): void {
+  const table = container.createEl('table', { cls: 'vault-todos-date-token-table' });
+  table.createEl('caption', { text: title });
   const headings = table.createEl('thead').createEl('tr');
   for (const heading of ['Token', 'Meaning', 'Example'])
     headings.createEl('th', { text: heading, attr: { scope: 'col' } });
 
   const rows = table.createEl('tbody');
-  for (const [token, meaning] of tokens) {
+  for (const [token, meaning] of groupTokens) {
     const row = rows.createEl('tr');
     row.createEl('td').createEl('code', { text: token });
     row.createEl('td', { text: meaning });
     row.createEl('td', { text: exampleDate.toFormat(token) });
   }
-
-  modal.open();
-  input.focus();
 }
 
 function addTokenSuggestions(app: App, input: HTMLInputElement, datalistId: string): void {
