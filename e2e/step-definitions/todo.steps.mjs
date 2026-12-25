@@ -35,7 +35,20 @@ Before(async () => {
 
 After(async () => {
   await closeVaultTodosSettings();
+  await browser.executeObsidian(() => window.restoreSettingsExampleClock?.());
   await finishPausedReindex();
+});
+
+Given('the settings example date is {string}', async (date) => {
+  await browser.executeObsidian((_context, date) => {
+    const originalNow = Date.now;
+    const timestamp = new Date(`${date}T12:00:00`).getTime();
+    Date.now = () => timestamp;
+    window.restoreSettingsExampleClock = () => {
+      Date.now = originalNow;
+      delete window.restoreSettingsExampleClock;
+    };
+  }, date);
 });
 
 Given('all tasks in my vault are complete', async () => {
@@ -342,4 +355,67 @@ When('I rename the vault folder {string} to {string}', async (oldPath, newPath) 
   await browser.executeObsidian(async ({ app }, oldPath, newPath) => {
     await app.vault.rename(app.vault.getAbstractFileByPath(oldPath), newPath);
   }, oldPath, newPath);
+});
+
+When('I enter the date pattern {string}', async (pattern) => {
+  await browser.$('#vault-todos-date-pattern').setValue(pattern);
+});
+
+When('I complete the date token {string}', async (token) => {
+  await expect(browser.$(`//*[contains(@class, "suggestion-item")]/code[text()="${token}"]`)).toBeDisplayed();
+  await browser.keys('Enter');
+});
+
+Then('the due date example should be {string}', async (example) => {
+  await expect(browser.$('.vault-todos-date-footer output code')).toHaveText(example);
+});
+
+Then('the due date format cannot be saved', async () => {
+  await expect(browser.$('.vault-todos-date-setting .vault-todos-date-footer button')).not.toBeEnabled();
+});
+
+When('I save the due date format', async () => {
+  await browser.$('.vault-todos-date-setting .vault-todos-date-footer button').click();
+});
+
+When('I open the date pattern editor', async () => {
+  await browser.$('button[aria-label="Edit date pattern"]').click();
+  await browser.waitUntil(async () => {
+    for (const handle of await browser.getWindowHandles()) {
+      await browser.switchToWindow(handle);
+      if (await browser.$('.vault-todos-date-token-table').isDisplayed()) return true;
+    }
+    return false;
+  });
+});
+
+Then('the reference should show {string} as {string} with example {string}', async (token, meaning, example) => {
+  const row = browser.$(`//table[contains(@class, "vault-todos-date-token-table")]//tr[td/code="${token}"]`);
+  await expect(row.$('td:nth-child(2)')).toHaveText(meaning);
+  await expect(row.$('td:nth-child(3)')).toHaveText(example);
+});
+
+When('I enter {string} in the date pattern editor', async (pattern) => {
+  await browser.$('.vault-todos-date-modal-pattern input').setValue(pattern);
+});
+
+Then('the date pattern editor should preview {string}', async (example) => {
+  await expect(browser.$('.modal:has(.vault-todos-date-modal-pattern) output code')).toHaveText(example);
+});
+
+When('I save the date pattern from the editor', async () => {
+  const modal = browser.$('.modal:has(.vault-todos-date-modal-pattern)');
+  await modal.$('button.mod-cta').click();
+  await expect(modal).not.toBeDisplayed();
+  await browser.waitUntil(async () => {
+    for (const handle of await browser.getWindowHandles()) {
+      await browser.switchToWindow(handle);
+      if (await browser.$('#vault-todos-date-pattern').isDisplayed()) return true;
+    }
+    return false;
+  });
+});
+
+Then('the date pattern field should be {string}', async (pattern) => {
+  await expect(browser.$('#vault-todos-date-pattern')).toHaveValue(pattern);
 });

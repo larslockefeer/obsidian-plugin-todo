@@ -171,6 +171,51 @@ Then('the {string} settings pane should match its {string} visual snapshot', asy
   }
 });
 
+Then('the date token reference should match its {string} visual snapshot', async (mode) => {
+  await browser.sendCommand('Emulation.setDeviceMetricsOverride', {
+    width: 1024,
+    height: 1360,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  const originalTheme = await browser.execute((mode) => {
+    const originalTheme = document.body.className;
+    document.body.classList.toggle('theme-light', mode === 'light');
+    document.body.classList.toggle('theme-dark', mode === 'dark');
+    const style = document.createElement('style');
+    style.id = 'todo-visual-date-token-style';
+    style.textContent = `
+      .modal:has(.vault-todos-date-token-table) {
+        --font-interface: "DejaVu Sans", sans-serif;
+        --font-text: "DejaVu Sans", sans-serif;
+        --font-monospace: "DejaVu Sans Mono", monospace;
+      }
+    `;
+    document.head.append(style);
+    document.activeElement?.blur();
+    return originalTheme;
+  }, mode);
+  try {
+    const modal = browser.$('.modal:has(.vault-todos-date-token-table)');
+    await browser.waitUntil(
+      () => browser.execute(() => {
+        const modal = document.querySelector('.modal:has(.vault-todos-date-token-table)');
+        return modal.scrollHeight <= modal.clientHeight;
+      }),
+      { timeoutMsg: 'All date tokens must fit in the modal snapshot' },
+    );
+    const snapshot = await captureSnapshot(modal, `settings-${mode}-date-tokens.png`);
+    await compareSnapshot(snapshot);
+  } finally {
+    await browser.keys('Escape');
+    await browser.execute((className) => {
+      document.body.className = className;
+      document.getElementById('todo-visual-date-token-style')?.remove();
+    }, originalTheme);
+    await browser.sendCommand('Emulation.clearDeviceMetricsOverride', {});
+  }
+});
+
 async function captureSnapshot(element, name) {
   await browser.execute(async () => {
     await document.fonts.ready;
