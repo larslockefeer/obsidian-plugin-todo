@@ -34,7 +34,7 @@ export interface TodoItemViewProps {
   todos: TodoItem[];
   isIndexing?: boolean;
   formatDate: (date: DateTime) => string;
-  openFile: (filePath: string) => void;
+  openTodo: (todo: TodoItem) => void;
   toggleTodo: (todo: TodoItem, newStatus: TodoItemStatus) => void;
 }
 
@@ -202,7 +202,7 @@ export class TodoItemView extends ItemView {
             el.setAttribute('aria-label', 'Open file');
             el.setAttribute('title', 'Open file');
             el.onClickEvent(() => {
-              this.openFile(todo);
+              this.props.openTodo(todo);
             });
           });
         });
@@ -250,9 +250,5 @@ export class TodoItemView extends ItemView {
 
   private toggleTodo(todo: TodoItem): void {
     this.props.toggleTodo(todo, TodoItemStatus.toggleStatus(todo.status));
-  }
-
-  private openFile(todo: TodoItem): void {
-    this.props.openFile(todo.sourceFilePath);
   }
 }

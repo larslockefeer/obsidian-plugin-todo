@@ -26,6 +26,7 @@ Feature: Act on TODOs
     When I open the "Inbox" list
     And I open the source note for "Inbox task"
     Then both "Home.md" and "Tasks.md" should remain open
+    And the cursor should be at the checkbox on line 1 of "Tasks.md"
 
   Scenario: Opening a source note replaces the current note when configured
     Given opening files in a new leaf is disabled
@@ -34,6 +35,21 @@ Feature: Act on TODOs
     And I open the source note for "Inbox task"
     Then the active note should be "Tasks.md"
     And "Home.md" should not remain open
+    And the cursor should be at the checkbox on line 1 of "Tasks.md"
+
+  Scenario: Opening the second of two identical tasks jumps to its own line
+    Given a note contains two identical tasks far apart
+    When I open the "Inbox" list
+    And I open the source note for the second "Duplicate navigation task"
+    Then the cursor should be at the checkbox on line 103 of "Duplicate tasks.md"
+
+  Scenario: Opening a task in reading view scrolls to the checkbox
+    Given a note contains two identical tasks far apart
+    And opening files in a new leaf is disabled
+    And "Duplicate tasks.md" is open in reading view
+    When I open the "Inbox" list
+    And I open the source note for the second "Duplicate navigation task"
+    Then the second task should be visible in reading view
 
   Scenario: The configured date format is used for scheduled dates
     Given the date display format is "dd LLL yyyy"

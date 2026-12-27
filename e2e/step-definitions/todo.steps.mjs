@@ -146,6 +146,21 @@ Given('another note is open', async () => {
   });
 });
 
+Given('a note contains two identical tasks far apart', async () => {
+  await browser.executeObsidian(async ({ app }) => {
+    const task = '- [ ] Duplicate navigation task';
+    const paragraphs = Array.from({ length: 100 }, (_, index) => `## Section ${index + 1}`);
+    await app.vault.create('Duplicate tasks.md', ['# Tasks', task, ...paragraphs, task].join('\r\n'));
+  });
+});
+
+Given('{string} is open in reading view', async (filePath) => {
+  await browser.executeObsidian(async ({ app }, path) => {
+    const file = app.vault.getAbstractFileByPath(path);
+    await app.workspace.getLeaf(true).openFile(file, { state: { mode: 'preview' } });
+  }, filePath);
+});
+
 When('I open the {string} list', async (listName) => {
   const index = listIndexes[listName];
   if (index === undefined) throw new Error(`Unknown TODO list: ${listName}`);
@@ -160,6 +175,44 @@ When('I mark {string} as complete', async (description) => {
 When('I open the source note for {string}', async (description) => {
   const row = await waitForTask(description);
   await row.$('.todo-item-view-item-link').click();
+});
+
+When('I open the source note for the second {string}', async (description) => {
+  await browser.waitUntil(async () => (await taskTexts()).filter((text) => text.includes(description)).length === 2);
+  const rows = await browser.$$('.todo-item-view-item');
+  const matches = [];
+  for (const row of rows) {
+    if ((await row.getText()).includes(description)) matches.push(row);
+  }
+  await matches[1].$('.todo-item-view-item-link').click();
+});
+
+Then('the cursor should be at the checkbox on line {int} of {string}', async (line, filePath) => {
+  await browser.waitUntil(async () =>
+    browser.executeObsidian(({ app }, path, targetLine) => {
+      const view = app.workspace.getLeavesOfType('markdown').find((leaf) => leaf.view.file?.path === path)?.view;
+      const cursor = view?.editor?.getCursor();
+      return cursor?.line === targetLine - 1 && view.editor.getLine(cursor.line).slice(cursor.ch).startsWith('[ ]');
+    }, filePath, line),
+  );
+});
+
+Then('the second task should be visible in reading view', async () => {
+  await browser.waitUntil(async () =>
+    browser.executeObsidian(({ app }) => {
+      const view = app.workspace.getLeavesOfType('markdown').find(
+        (leaf) => leaf.view.file?.path === 'Duplicate tasks.md',
+      )?.view;
+      if (view?.getMode() !== 'preview' || view.previewMode.getScroll() < 50) return false;
+      const preview = view.contentEl.querySelector('.markdown-preview-view');
+      const viewport = preview.getBoundingClientRect();
+      return Array.from(preview.querySelectorAll('li.task-list-item')).some((item) => {
+        const bounds = item.getBoundingClientRect();
+        return item.textContent.includes('Duplicate navigation task') &&
+          bounds.top >= viewport.top && bounds.bottom <= viewport.bottom;
+      });
+    }),
+  );
 });
 
 Then('I should see {string}', async (description) => {
