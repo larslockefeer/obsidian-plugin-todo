@@ -82,6 +82,19 @@ Then('the {string} view should match its visual snapshot', async (state) => {
   const name = `${theme}-${state}.png`;
   const view = await browser.$('.todo-item-view-container');
   await view.waitForDisplayed();
+  // Some themes briefly move the sidebar as they apply their workspace layout.
+  await browser.waitUntil(() => browser.execute(async () => {
+    const panel = document.querySelector('.todo-visual-panel');
+    const before = panel.getBoundingClientRect();
+    for (let frame = 0; frame < 4; frame++) {
+      await new Promise((resolve) => window.requestAnimationFrame(resolve));
+      const after = panel.getBoundingClientRect();
+      if (before.x !== after.x || before.y !== after.y || before.width !== after.width || before.height !== after.height) {
+        return false;
+      }
+    }
+    return before.left >= 0 && before.top >= 0 && before.right <= window.innerWidth && before.bottom <= window.innerHeight;
+  }), { timeoutMsg: 'The task panel must be fully visible and stable before capturing it' });
   const snapshot = await captureSnapshot(await view.$('..'), name);
   const iconOffsets = await browser.execute(() =>
     [...document.querySelectorAll('.todo-item-view-item')].map((row) => {
