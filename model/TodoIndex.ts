@@ -68,10 +68,12 @@ export class TodoIndex {
     // Yield between batches even when cachedRead resolves immediately.
     for (let start = 0; start < files.length; start += READ_CONCURRENCY) {
       if (this.disposed || generation !== this.generation) return;
-      await Promise.all(files.slice(start, start + READ_CONCURRENCY).map(({ file, path, revision }) => {
-        if (file.path !== path || (this.revisions.get(path) ?? 0) !== revision) return;
-        return this.indexFile(file);
-      }));
+      await Promise.all(
+        files.slice(start, start + READ_CONCURRENCY).flatMap(({ file, path, revision }) => {
+          if (file.path !== path || (this.revisions.get(path) ?? 0) !== revision) return [];
+          return [this.indexFile(file)];
+        }),
+      );
       if (start + READ_CONCURRENCY < files.length) {
         await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
       }
