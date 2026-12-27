@@ -92,7 +92,7 @@ When you use Obsidian's Daily Notes core plugin, an undated task in a daily note
 
 ### Complete or edit a task
 
-Click the checkbox in the Todo view to mark a task complete in its original note and remove it from the list. Use the open-file icon beside a task to open its source note and edit its description or due date. To restore a completed task, uncheck it in the original note.
+Click the checkbox in the Todo view to mark a task complete in its original note and remove it from the list. Use the open-file icon beside a task to jump to its checkbox in the source note. To restore a completed task, uncheck it in the original note.
 
 ## Settings
 
@@ -122,7 +122,6 @@ Vault Todos adapts to your selected Obsidian theme, including its fonts, text an
 
 ## Roadmap
 
-- [ ] Scroll to the task's line when opening its source note
 - [ ] Schedule and reschedule tasks directly from the list view
 - [ ] Persist the task index between Obsidian sessions
 - [ ] Filter tasks by tags or free-text search

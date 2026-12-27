@@ -1,4 +1,4 @@
-import { App, Plugin, PluginManifest, TFile, WorkspaceLeaf } from 'obsidian';
+import { App, MarkdownView, Plugin, PluginManifest, TFile, WorkspaceLeaf } from 'obsidian';
 import { VIEW_TYPE_TODO } from './constants';
 import { TodoItemView, TodoItemViewProps } from './ui/TodoItemView';
 import { TodoItem, TodoItemStatus } from './model/TodoItem';
@@ -43,21 +43,10 @@ export default class TodoPlugin extends Plugin {
         formatDate: (date: DateTime) => {
           return this.dateFormatter.formatDate(date);
         },
-        openFile: (filePath: string) => {
-          const file = this.app.vault.getAbstractFileByPath(filePath);
-          if (!(file instanceof TFile)) {
-            return;
-          }
-
-          if (this.pluginSettings.openFilesInNewLeaf && this.app.workspace.getActiveFile()) {
-            void this.app.workspace.getLeaf(true).openFile(file).catch((error: unknown) => {
-              console.error(`[obsidian-plugin-todo] Failed to open ${filePath}`, error);
-            });
-          } else {
-            void this.app.workspace.getLeaf(false).openFile(file).catch((error: unknown) => {
-              console.error(`[obsidian-plugin-todo] Failed to open ${filePath}`, error);
-            });
-          }
+        openTodo: (todo: TodoItem) => {
+          void this.openTodo(todo).catch((error: unknown) => {
+            console.error(`[obsidian-plugin-todo] Failed to open ${todo.sourceFilePath}`, error);
+          });
         },
         toggleTodo: (todo: TodoItem, newStatus: TodoItemStatus) => {
           void this.todoIndex.setStatus(todo, newStatus).catch((error: unknown) => {
@@ -73,6 +62,41 @@ export default class TodoPlugin extends Plugin {
         console.error('[obsidian-plugin-todo] Failed to initialize TODO view', error);
       });
     });
+  }
+
+  private async openTodo(todo: TodoItem): Promise<void> {
+    const file = this.app.vault.getAbstractFileByPath(todo.sourceFilePath);
+    if (!(file instanceof TFile)) {
+      return;
+    }
+
+    const workspace = this.app.workspace;
+    const leaf = workspace.getLeaf(this.pluginSettings.openFilesInNewLeaf && !!workspace.getActiveFile());
+    await leaf.openFile(file);
+
+    const view = leaf.view;
+    if (!(view instanceof MarkdownView) || !todo.sourceText) {
+      return;
+    }
+
+    // The indexed offset is in the original Markdown, which can have CRLF line endings.
+    const contents = await this.app.vault.cachedRead(file);
+    const linesBeforeTask = contents.slice(0, todo.startIndex).split(/\r\n|[\r\n]/);
+    const position = { line: linesBeforeTask.length - 1, ch: linesBeforeTask[linesBeforeTask.length - 1].length };
+    if (
+      leaf.view !== view ||
+      view.file !== file ||
+      view.editor.getLine(position.line)?.slice(position.ch) !== todo.sourceText
+    ) {
+      return;
+    }
+
+    if (view.getMode() === 'preview') {
+      view.previewMode.applyScroll(position.line);
+    } else {
+      view.editor.setCursor(position);
+      view.editor.scrollIntoView({ from: position, to: position }, true);
+    }
   }
 
   private async initializeView(): Promise<void> {
