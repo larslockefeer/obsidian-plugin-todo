@@ -187,7 +187,7 @@ export class SettingsTab extends PluginSettingTab {
     setting
       .setName('Open task notes in a new tab')
       .setDesc(
-        'When a note is already open, turn this on to open a task’s note in a new tab. Turn it off to open the task’s note in the current tab.',
+        'Open a task’s note in a new tab instead of the currently active tab.',
       )
       .addToggle((toggle) => {
         toggle.setValue(this.plugin.getSettings().openFilesInNewLeaf);
