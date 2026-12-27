@@ -82,6 +82,19 @@ Then('the {string} view should match its visual snapshot', async (state) => {
   const name = `${theme}-${state}.png`;
   const view = await browser.$('.todo-item-view-container');
   await view.waitForDisplayed();
+  // Some themes briefly move the sidebar as they apply their workspace layout.
+  await browser.waitUntil(() => browser.execute(async () => {
+    const panel = document.querySelector('.todo-visual-panel');
+    const before = panel.getBoundingClientRect();
+    for (let frame = 0; frame < 4; frame++) {
+      await new Promise((resolve) => window.requestAnimationFrame(resolve));
+      const after = panel.getBoundingClientRect();
+      if (before.x !== after.x || before.y !== after.y || before.width !== after.width || before.height !== after.height) {
+        return false;
+      }
+    }
+    return before.left >= 0 && before.top >= 0 && before.right <= window.innerWidth && before.bottom <= window.innerHeight;
+  }), { timeoutMsg: 'The task panel must be fully visible and stable before capturing it' });
   const snapshot = await captureSnapshot(await view.$('..'), name);
   const iconOffsets = await browser.execute(() =>
     [...document.querySelectorAll('.todo-item-view-item')].map((row) => {
@@ -167,6 +180,51 @@ Then('the {string} settings pane should match its {string} visual snapshot', asy
     const snapshot = await captureSnapshot(await browser.$('.todo-visual-settings'), `settings-${mode}-${state}.png`);
     await compareSnapshot(snapshot);
   } finally {
+    await browser.sendCommand('Emulation.clearDeviceMetricsOverride', {});
+  }
+});
+
+Then('the date token reference should match its {string} visual snapshot', async (mode) => {
+  await browser.sendCommand('Emulation.setDeviceMetricsOverride', {
+    width: 1024,
+    height: 1360,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  const originalTheme = await browser.execute((mode) => {
+    const originalTheme = document.body.className;
+    document.body.classList.toggle('theme-light', mode === 'light');
+    document.body.classList.toggle('theme-dark', mode === 'dark');
+    const style = document.createElement('style');
+    style.id = 'todo-visual-date-token-style';
+    style.textContent = `
+      .modal:has(.vault-todos-date-token-table) {
+        --font-interface: "DejaVu Sans", sans-serif;
+        --font-text: "DejaVu Sans", sans-serif;
+        --font-monospace: "DejaVu Sans Mono", monospace;
+      }
+    `;
+    document.head.append(style);
+    document.activeElement?.blur();
+    return originalTheme;
+  }, mode);
+  try {
+    const modal = browser.$('.modal:has(.vault-todos-date-token-table)');
+    await browser.waitUntil(
+      () => browser.execute(() => {
+        const modal = document.querySelector('.modal:has(.vault-todos-date-token-table)');
+        return modal.scrollHeight <= modal.clientHeight;
+      }),
+      { timeoutMsg: 'All date tokens must fit in the modal snapshot' },
+    );
+    const snapshot = await captureSnapshot(modal, `settings-${mode}-date-tokens.png`);
+    await compareSnapshot(snapshot);
+  } finally {
+    await browser.keys('Escape');
+    await browser.execute((className) => {
+      document.body.className = className;
+      document.getElementById('todo-visual-date-token-style')?.remove();
+    }, originalTheme);
     await browser.sendCommand('Emulation.clearDeviceMetricsOverride', {});
   }
 });

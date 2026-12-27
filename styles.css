@@ -179,3 +179,107 @@ div.todo-item-view-toolbar-item.active svg {
   margin-block-start: var(--size-4-2);
   overflow-wrap: anywhere;
 }
+
+.vault-todos-date-setting {
+  align-items: stretch;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.vault-todos-date-setting .setting-item-control {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.vault-todos-date-fields {
+  display: grid;
+  gap: var(--size-4-2);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.vault-todos-date-fields label {
+  display: grid;
+  text-align: start;
+  gap: var(--size-4-1);
+  font-size: var(--font-ui-small);
+}
+
+.vault-todos-date-fields input {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-monospace);
+}
+
+.vault-todos-date-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+
+.vault-todos-date-footer code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vault-todos-date-example {
+  color: var(--text-accent);
+}
+
+.vault-todos-date-pattern,
+.vault-todos-date-modal-pattern {
+  display: grid;
+  gap: var(--size-4-1);
+  text-align: start;
+  font-size: var(--font-ui-small);
+}
+
+.vault-todos-date-pattern-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1);
+}
+
+.vault-todos-date-modal-pattern input {
+  width: 100%;
+  font-family: var(--font-monospace);
+}
+
+.modal:has(.vault-todos-date-modal-pattern) .vault-todos-date-footer {
+  margin-block-start: var(--size-4-2);
+}
+
+.vault-todos-date-token-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.vault-todos-date-token-table th,
+.vault-todos-date-token-table td {
+  padding: var(--size-4-1) var(--size-4-2);
+  border-bottom: 1px solid var(--background-modifier-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.modal.vault-todos-date-modal {
+  width: min(960px, 90vw);
+}
+
+.vault-todos-date-token-reference {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: var(--size-4-4);
+}
+
+.vault-todos-date-token-table caption {
+  padding: var(--size-4-1) var(--size-4-2);
+  text-align: start;
+  font-weight: var(--font-semibold);
+}
+
+.vault-todos-date-token-table th {
+  color: var(--text-muted);
+}
